@@ -1,0 +1,3615 @@
+<!DOCTYPE html>
+<!--
+  © ELAM ÉNERGIE — Tous droits réservés.
+  Ce logiciel et son code source sont la propriété exclusive d'ELAM ÉNERGIE (Libreville, Gabon).
+  Toute copie, reproduction, distribution, revente ou modification non autorisée est strictement interdite.
+-->
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ELAM ÉNERGIE — Atelier Électricien</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf-autotable.min.js"></script>
+<style>
+  :root{
+    --forest:#153327;
+    --forest-2:#1E4A38;
+    --forest-3:#2C6B4F;
+    --paper:#F6F4EC;
+    --paper-2:#EFEBDD;
+    --grid:#D9D3BE;
+    --copper:#C97C3D;
+    --copper-2:#B56A2E;
+    --ink:#1B1E1B;
+    --ink-soft:#5B6259;
+    --danger:#A8402F;
+    --line:#D8D6C9;
+    --white:#FFFFFF;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Mono', monospace;
+    min-height:100vh;
+  }
+  h1,h2,h3,.disp{font-family:'Space Grotesk',sans-serif;}
+
+  /* ---------- HEADER ---------- */
+  header{
+    background:var(--forest);
+    color:var(--paper);
+    padding:18px 28px 0 28px;
+    position:sticky; top:0; z-index:50;
+    box-shadow:0 2px 10px rgba(0,0,0,.15);
+  }
+  .brand{
+    display:flex; align-items:center; gap:14px; margin-bottom:14px;
+  }
+  .brand-mark{
+    width:38px;height:38px;border-radius:8px;
+    background:linear-gradient(155deg, var(--copper), var(--copper-2));
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Space Grotesk',sans-serif; font-weight:700; color:var(--forest); font-size:18px;
+    flex-shrink:0;
+  }
+  .brand-text h1{font-size:16px;letter-spacing:.06em;margin:0;text-transform:uppercase;}
+  .brand-text span{font-size:11px;color:#C9D6CC;letter-spacing:.03em;}
+  nav{display:flex; gap:2px;}
+  nav button{
+    background:transparent;border:none;color:#C9D6CC;
+    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13.5px;
+    padding:11px 18px 13px 18px;cursor:pointer;letter-spacing:.02em;
+    border-bottom:3px solid transparent;transition:.15s;
+  }
+  nav button:hover{color:var(--paper);}
+  nav button.active{color:var(--paper);border-bottom:3px solid var(--copper);}
+
+  main{padding:26px 28px 60px 28px; max-width:1280px; margin:0 auto;}
+  .module{display:none;}
+  .module.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+  .sheet{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:10px;
+    box-shadow:0 1px 3px rgba(0,0,0,.04);
+    padding:22px;
+    margin-bottom:20px;
+  }
+  .sheet-title{
+    display:flex;align-items:baseline;justify-content:space-between;
+    margin-bottom:16px; flex-wrap:wrap; gap:10px;
+  }
+  .sheet-title h2{font-size:19px;margin:0;color:var(--forest);}
+  .sheet-title .eyebrow{
+    font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--copper-2);
+    font-weight:600; display:block; margin-bottom:3px;
+  }
+  .hint{color:var(--ink-soft); font-size:12px; margin-top:2px;}
+
+  /* buttons */
+  .btn{
+    font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:12.5px;
+    border:1px solid var(--forest); background:var(--white); color:var(--forest);
+    padding:8px 14px; border-radius:6px; cursor:pointer; transition:.12s;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn:hover{background:var(--forest); color:var(--paper);}
+  .btn.primary{background:var(--forest); color:var(--paper);}
+  .btn.primary:hover{background:var(--forest-2);}
+  .btn.copper{background:var(--copper); color:var(--white); border-color:var(--copper-2);}
+  .btn.copper:hover{background:var(--copper-2);}
+  .btn.danger{border-color:var(--danger); color:var(--danger);}
+  .btn.danger:hover{background:var(--danger); color:var(--white);}
+  .btn.small{padding:5px 10px; font-size:11.5px;}
+  .btn:disabled{opacity:.4; cursor:not-allowed;}
+  .btn.active{background:var(--forest); color:var(--paper);}
+
+  /* ---------- BILAN DE PUISSANCE ---------- */
+  table.bilan{width:100%; border-collapse:collapse; font-size:12.5px;}
+  table.bilan th{
+    background:var(--forest); color:var(--paper); text-align:left; padding:9px 8px;
+    font-family:'Space Grotesk',sans-serif; font-weight:600; font-size:11px; letter-spacing:.03em;
+    text-transform:uppercase;
+  }
+  table.bilan td{padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:middle;}
+  table.bilan input, table.bilan select{
+    width:100%; border:1px solid var(--line); border-radius:4px; padding:5px 6px;
+    font-family:'IBM Plex Mono',monospace; font-size:12.5px; background:var(--paper);
+  }
+  table.bilan input:focus, table.bilan select:focus{outline:2px solid var(--copper); border-color:var(--copper);}
+  table.bilan td.num{font-weight:600; color:var(--forest); white-space:nowrap;}
+  table.bilan tr:hover{background:#FAF9F4;}
+  .rm-row{background:none;border:none;color:var(--danger);cursor:pointer;font-size:15px;padding:2px 6px;}
+
+  .totals-grid{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-top:18px;
+  }
+  .total-card{
+    background:var(--paper); border:1px solid var(--line); border-left:4px solid var(--copper);
+    border-radius:6px; padding:12px 14px;
+  }
+  .total-card .lbl{font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-soft); font-weight:600;}
+  .total-card .val{font-family:'Space Grotesk',sans-serif; font-size:21px; font-weight:700; color:var(--forest); margin-top:3px;}
+  .total-card .val span{font-size:12px; color:var(--ink-soft); font-weight:500;}
+
+  .config-row{display:flex; gap:16px; flex-wrap:wrap; margin-top:16px; padding-top:16px; border-top:1px dashed var(--line);}
+  .field{display:flex; flex-direction:column; gap:4px;}
+  .field label{font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); font-weight:600;}
+  .field input, .field select{
+    border:1px solid var(--line); border-radius:5px; padding:7px 9px; font-family:'IBM Plex Mono';
+    font-size:12.5px; background:var(--white); min-width:110px;
+  }
+
+  .toolbar{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+
+  /* ---------- CANVAS EDITORS ---------- */
+  .editor-layout{display:grid; grid-template-columns:198px 1fr; gap:16px;}
+  .palette{background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:12px; height:fit-content;}
+  .palette h3{font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-soft); margin:0 0 8px 0;}
+  .palette .btn{width:100%; justify-content:flex-start; margin-bottom:6px; font-size:11.5px;}
+  .palette .sep{border:none; border-top:1px dashed var(--line); margin:12px 0;}
+  canvas.board{
+    width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:8px;
+    background:var(--white); cursor:crosshair; touch-action:none;
+  }
+  .cartouche-fields{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-top:14px;}
+  .canvas-wrap{position:relative;}
+  .file-btn{position:relative; overflow:hidden;}
+  .file-btn input[type=file]{position:absolute; inset:0; opacity:0; cursor:pointer;}
+
+  footer{text-align:center; color:var(--ink-soft); font-size:11px; padding:20px; letter-spacing:.02em;}
+
+  @media (max-width:820px){
+    .editor-layout{grid-template-columns:1fr;}
+    .palette{display:flex; flex-wrap:wrap;}
+    .palette .btn{width:auto; flex:1 1 120px;}
+  }
+  html.app-locked #app-content{ display:none; }
+  #license-overlay{
+    display:none; position:fixed; inset:0; z-index:9999;
+    background:radial-gradient(circle at 30% 20%, #1E4A38, #0E241C 70%);
+    align-items:center; justify-content:center; padding:20px;
+  }
+  html.app-locked #license-overlay{ display:flex; }
+  .license-card{
+    background:var(--paper); border-radius:16px; max-width:440px; width:100%;
+    padding:32px 28px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.45);
+  }
+  .license-card .brand-mark{ margin:0 auto 14px auto; }
+  .license-card h2{ color:var(--forest); font-size:19px; margin:0 0 6px 0; }
+  .license-card p{ color:var(--ink-soft); font-size:13px; line-height:1.5; margin:0 0 16px 0; }
+  .license-id-box{
+    background:var(--paper-2); border:1px dashed var(--forest-3); border-radius:8px;
+    padding:12px; margin-bottom:16px; font-family:'IBM Plex Mono',monospace;
+  }
+  .license-id-box .lbl{ font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-soft); font-weight:600; }
+  .license-id-box .val{ font-size:17px; font-weight:700; color:var(--forest); letter-spacing:.06em; margin-top:3px; }
+  #license-code-input{
+    width:100%; text-align:center; font-family:'IBM Plex Mono',monospace; font-size:17px;
+    letter-spacing:.1em; text-transform:uppercase; padding:12px; border:1.5px solid var(--line);
+    border-radius:8px; margin-bottom:10px;
+  }
+  #license-error{ color:var(--danger); font-size:12px; min-height:16px; margin-bottom:10px; }
+  .license-contact{ font-size:11.5px; color:var(--ink-soft); margin-top:16px; line-height:1.5; border-top:1px dashed var(--line); padding-top:14px; }
+  #trial-banner{
+    display:none; background:var(--copper); color:#fff; text-align:center;
+    padding:8px 16px; font-size:12.5px; font-weight:600; align-items:center; justify-content:center; gap:14px;
+  }
+  #trial-banner button{
+    background:rgba(255,255,255,0.2); border:1px solid rgba(255,255,255,0.5); color:#fff;
+    border-radius:5px; padding:4px 10px; font-size:11.5px; font-weight:600; cursor:pointer;
+    font-family:'Space Grotesk',sans-serif;
+  }
+  #trial-banner button:hover{ background:rgba(255,255,255,0.35); }
+</style>
+</head>
+<body>
+<script>
+/* =========================================================
+   PROTECTION ANTI-COPIE (dissuasion simple, non infaillible)
+   © ELAM ÉNERGIE — voir avis de copyright en tête de fichier.
+========================================================= */
+(function(){
+  document.addEventListener('contextmenu', e => e.preventDefault());
+  document.addEventListener('keydown', e => {
+    const k = e.key ? e.key.toUpperCase() : '';
+    const blocked =
+      k === 'F12' ||
+      (e.ctrlKey && e.shiftKey && ['I','J','C'].includes(k)) ||
+      (e.ctrlKey && k === 'U');
+    if(blocked){ e.preventDefault(); }
+  });
+  setTimeout(()=>{
+    try{
+      console.log('%c⚠ ELAM ÉNERGIE — Atelier Électricien', 'color:#C97C3D; font-size:20px; font-weight:bold; font-family:sans-serif;');
+      console.log('%cCe logiciel et son code source sont la propriété d\'ELAM ÉNERGIE. Toute copie, reproduction ou redistribution non autorisée est interdite.\nSi une personne vous demande de coller du code ici, il s\'agit très probablement d\'une tentative d\'arnaque — ne le faites pas.', 'font-size:13px; font-family:sans-serif; color:#153327;');
+    }catch(e){}
+  }, 300);
+})();
+</script>
+<script>
+/* =========================================================
+   LICENCE — vérifiée avant tout affichage (voir doc admin séparée)
+   IMPORTANT : ce SALT doit être identique dans le générateur de codes.
+========================================================= */
+window.ELAM_LICENSE = (function(){
+  const SALT = 'ELAM-2026-A1';
+  const TRIAL_DAYS = 31;
+  const STORAGE_KEY = 'elam_atelier_license_v1';
+
+  function computeCode(fullClientId){
+    const str = fullClientId.toUpperCase() + '::' + SALT;
+    let h = 0x811c9dc5;
+    for(let i=0;i<str.length;i++){
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    const code = (h>>>0).toString(36).toUpperCase().padStart(8,'0').slice(0,8);
+    return code.slice(0,4) + '-' + code.slice(4,8);
+  }
+  function randomClientId(){
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let s = '';
+    for(let i=0;i<6;i++) s += chars[Math.floor(Math.random()*chars.length)];
+    return s;
+  }
+  function urlClientOverride(){
+    // Permet de pré-assigner un identifiant via un lien personnalisé, ex :
+    // https://votre-site.netlify.app/atelier.html?client=MAMBOU
+    // Ne s'applique QUE lors de la toute première ouverture (voir plus bas) —
+    // ne remplace jamais l'identifiant d'une installation déjà existante.
+    try{
+      const params = new URLSearchParams(window.location.search);
+      const c = params.get('client');
+      if(c && /^[A-Za-z0-9_-]{2,20}$/.test(c)) return c.toUpperCase();
+    }catch(e){}
+    return null;
+  }
+  function currentPeriod(){
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+  }
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw) return JSON.parse(raw);
+    }catch(e){}
+    return null;
+  }
+  function save(state){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+  }
+  let state = load();
+  if(!state){
+    state = { clientId: urlClientOverride() || randomClientId(), trialStart: new Date().toISOString(), unlockedPeriod: null };
+    save(state);
+  }
+  const period = currentPeriod();
+  const fullClientId = state.clientId + '-' + period;
+  const trialEndMs = new Date(state.trialStart).getTime() + TRIAL_DAYS*24*60*60*1000;
+  const now = Date.now();
+  const inTrial = now < trialEndMs;
+  const activatedThisPeriod = state.unlockedPeriod === period;
+  const unlocked = inTrial || activatedThisPeriod;
+  const daysLeft = Math.max(0, Math.ceil((trialEndMs-now)/(24*60*60*1000)));
+
+  if(!unlocked){
+    document.documentElement.classList.add('app-locked');
+  }
+
+  return {
+    fullClientId, unlocked, inTrial, activatedThisPeriod, daysLeft, period,
+    computeCode,
+    tryActivate(code){
+      const expected = computeCode(fullClientId);
+      const clean = (code||'').trim().toUpperCase();
+      if(clean === expected){
+        state.unlockedPeriod = period;
+        save(state);
+        return true;
+      }
+      return false;
+    }
+  };
+})();
+</script>
+
+<div id="trial-banner">
+  <span id="trial-banner-text">Essai gratuit</span>
+  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+    <button id="trial-activate-btn">🔑 J'ai un code</button>
+    <a href="https://wa.me/24162281238" target="_blank" rel="noopener" style="background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.4); color:#fff; border-radius:5px; padding:4px 10px; font-size:11.5px; font-weight:600; text-decoration:none; font-family:'Space Grotesk',sans-serif;">💬 WhatsApp</a>
+  </div>
+</div>
+
+<div id="license-overlay">
+  <div class="license-card" style="position:relative;">
+    <button id="license-close-btn" style="display:none; position:absolute; top:10px; right:12px; background:none; border:none; font-size:20px; line-height:1; color:var(--ink-soft); cursor:pointer; padding:4px;" title="Fermer" aria-label="Fermer">✕</button>
+    <div class="brand-mark" style="width:44px;height:44px;font-size:20px;">EE</div>
+    <h2 id="license-title">Période d'essai terminée</h2>
+    <p id="license-message">Pour continuer à utiliser l'Atelier Électricien ELAM ÉNERGIE, activez votre licence pour ce mois.</p>
+    <div class="license-id-box">
+      <div class="lbl">Votre identifiant</div>
+      <div class="val" id="license-client-id">—</div>
+    </div>
+
+    <div style="background:var(--paper-2); border-radius:8px; padding:12px; margin-bottom:14px; text-align:left; border:1px solid var(--line);">
+      <div style="font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-soft); font-weight:600; margin-bottom:8px;">📱 Paiement Mobile Money</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div style="background:var(--white); padding:8px; border-radius:6px; text-align:center; border:1px solid var(--line);">
+          <div style="font-size:10px; color:var(--ink-soft);">Moov Money</div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-weight:700; color:var(--copper); font-size:15px;">062 28 12 38</div>
+        </div>
+        <div style="background:var(--white); padding:8px; border-radius:6px; text-align:center; border:1px solid var(--line);">
+          <div style="font-size:10px; color:var(--ink-soft);">Airtel Money</div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-weight:700; color:var(--copper); font-size:15px;">077 97 71 04</div>
+        </div>
+      </div>
+    </div>
+
+    <input type="text" id="license-code-input" placeholder="XXXX-XXXX" maxlength="9">
+    <div id="license-error"></div>
+    <button class="btn primary" id="license-submit" style="width:100%;">Activer</button>
+    <div class="license-contact">
+      Après paiement, envoyez votre identifiant ci-dessus par WhatsApp à ELAM ÉNERGIE :
+      <br>
+      <a href="https://wa.me/24162281238" target="_blank" rel="noopener" style="color:var(--copper); font-weight:600; text-decoration:none;">+241 062 28 12 38</a>
+      <br>Vous recevrez votre code d'activation en retour.
+    </div>
+  </div>
+</div>
+
+<div id="app-content">
+<header>
+  <div class="brand">
+    <div class="brand-mark">EE</div>
+    <div class="brand-text">
+      <h1>ELAM ÉNERGIE</h1>
+      <span>Atelier Électricien — Bilan · Schéma · Plan</span>
+    </div>
+    <div style="flex:1"></div>
+    <div style="display:flex; gap:10px; margin-bottom:14px; align-items:center; flex-wrap:wrap;">
+      <div style="display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.08); padding:6px 12px; border-radius:20px;">
+        <span style="font-size:11px; color:var(--paper); opacity:0.7;">📐</span>
+        <label style="position:relative; display:inline-block; width:44px; height:24px; cursor:pointer;">
+          <input type="checkbox" id="toggle-norme" style="opacity:0; width:0; height:0;">
+          <span id="toggle-slider" style="position:absolute; inset:0; background:#5B6259; border-radius:24px; transition:0.3s;">
+            <span id="toggle-knob" style="position:absolute; height:18px; width:18px; left:3px; bottom:3px; background:white; border-radius:50%; transition:0.3s;"></span>
+          </span>
+        </label>
+        <span style="font-size:11px; color:var(--paper);" id="toggle-label">Mode simplifié</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.08); padding:6px 12px; border-radius:20px;">
+        <span style="font-size:11px; color:var(--paper); opacity:0.7;">📄</span>
+        <select id="export-format" style="background:transparent; color:var(--paper); border:1px solid rgba(255,255,255,0.2); border-radius:4px; padding:4px 8px; font-size:11px; font-family:'Space Grotesk',sans-serif; font-weight:600; cursor:pointer;">
+          <option value="A4-L" selected style="background:#153327; color:white;">A4 Paysage</option>
+          <option value="A4-P" style="background:#153327; color:white;">A4 Portrait</option>
+          <option value="A3-L" style="background:#153327; color:white;">A3 Paysage</option>
+          <option value="A3-P" style="background:#153327; color:white;">A3 Portrait</option>
+        </select>
+      </div>
+      <button class="btn small" id="global-save" style="background:transparent; color:var(--paper); border-color:#3F5C4C;">💾 Enregistrer le projet</button>
+      <button class="btn small file-btn" style="background:transparent; color:var(--paper); border-color:#3F5C4C;">📂 Ouvrir un projet
+        <input type="file" id="global-load-input" accept="application/json">
+      </button>
+    </div>
+  </div>
+  <nav>
+    <button class="tab-btn active" data-target="mod-bilan">Bilan de puissance</button>
+    <button class="tab-btn" data-target="mod-schema">Schéma unifilaire</button>
+    <button class="tab-btn" data-target="mod-plan">Plan électrique</button>
+    <button class="tab-btn" data-target="mod-solaire">Projet solaire</button>
+    <button class="tab-btn" data-target="mod-chemin">Chemin de câbles</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ================= MODULE 1 : BILAN DE PUISSANCE ================= -->
+  <section id="mod-bilan" class="module active">
+    <div class="sheet">
+      <div class="sheet-title">
+        <div>
+          <span class="eyebrow">Module 01</span>
+          <h2>Bilan de puissance</h2>
+          <div class="hint">Ajoutez chaque circuit / récepteur. La puissance foisonnée applique le coefficient de simultanéité global au total absorbé.</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="bilan-add-row">+ Ajouter un récepteur</button>
+          <button class="btn copper" id="bilan-export">Télécharger en PDF</button>
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="bilan" id="bilan-table">
+          <thead>
+            <tr>
+              <th style="width:10%">Repère</th>
+              <th style="width:20%">Désignation</th>
+              <th>P. unitaire (W)</th>
+              <th>Qté</th>
+              <th>Ku</th>
+              <th>Section (mm²)</th>
+              <th>Section suggérée</th>
+              <th>P. installée (W)</th>
+              <th>P. absorbée (W)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="bilan-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="config-row">
+        <div class="field">
+          <label>Régime</label>
+          <select id="bilan-regime">
+            <option value="mono">Monophasé</option>
+            <option value="tri" selected>Triphasé</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Tension (V)</label>
+          <input type="number" id="bilan-tension" value="400">
+        </div>
+        <div class="field">
+          <label>Cos φ</label>
+          <input type="number" step="0.01" id="bilan-cosphi" value="0.85">
+        </div>
+        <div class="field">
+          <label>Ks — simultanéité globale</label>
+          <input type="number" step="0.05" id="bilan-ks" value="0.8">
+        </div>
+      </div>
+
+      <div class="totals-grid" id="bilan-totals"></div>
+
+      <div id="protection-panel" style="margin-top:22px; padding-top:18px; border-top:1px dashed var(--line);">
+        <div class="sheet-title" style="margin-bottom:12px;">
+          <div>
+            <span class="eyebrow">Suggestion</span>
+            <h2 style="font-size:16px;">Recommandations de protection</h2>
+            <div class="hint">Calibres et types indicatifs — à valider par un calcul de sélectivité complet selon les normes en vigueur.</div>
+          </div>
+        </div>
+        <div class="totals-grid" id="protection-summary"></div>
+        <div id="protection-ddr-groups"></div>
+        <div style="overflow-x:auto; margin-top:14px;">
+          <table class="bilan" id="protection-table">
+            <thead>
+              <tr>
+                <th style="width:10%">Repère</th>
+                <th style="width:22%">Désignation</th>
+                <th>Ib départ (A)</th>
+                <th>Disjoncteur suggéré</th>
+                <th>Différentiel suggéré</th>
+              </tr>
+            </thead>
+            <tbody id="protection-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="cartouche-fields">
+        <div class="field"><label>Projet / Client</label><input id="bilan-projet" placeholder="Ex : AFG Bank Gabon — Agence Akanda"></div>
+        <div class="field"><label>Indice</label><input id="bilan-indice" placeholder="A" value="A"></div>
+        <div class="field"><label>Date</label><input type="date" id="bilan-date"></div>
+        <div class="field"><label>Dessiné par</label><input id="bilan-auteur" placeholder="Christ — ELAM ÉNERGIE"></div>
+      </div>
+    </div>
+
+    <div class="sheet" id="chute-tension-section">
+      <div class="sheet-title">
+        <div>
+          <span class="eyebrow">Module 01 — Calcul avancé</span>
+          <h2>📏 Chute de tension</h2>
+          <div class="hint">Vérification de la section de câble selon la longueur, le matériau et la méthode de pose (NF C 15-100 — seuil 3% retenu). Les mêmes paramètres (longueur, matériau, pose, température) sont appliqués à la suggestion de section de chaque départ dans le tableau ci-dessus.</div>
+        </div>
+        <button class="btn copper" id="chute-calculer">⚡ Calculer</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:12px; margin-bottom:16px;">
+        <div class="field">
+          <label>Longueur du câble (m)</label>
+          <input type="number" id="chute-longueur" value="50" min="1" step="1">
+        </div>
+        <div class="field">
+          <label>Section du câble (mm²)</label>
+          <input type="number" id="chute-section" value="2.5" min="0.5" step="0.5">
+        </div>
+        <div class="field">
+          <label>Matériau</label>
+          <select id="chute-materiau">
+            <option value="cuivre" selected>Cuivre</option>
+            <option value="aluminium">Aluminium</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Méthode de pose</label>
+          <select id="chute-methode">
+            <option value="gaine">En gaine encastrée</option>
+            <option value="chemin">Chemin de câbles (aéré)</option>
+            <option value="apparent">Apparent (collé au mur)</option>
+            <option value="souterrain">Souterrain (direct)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Température ambiante (°C)</label>
+          <input type="number" id="chute-temp" value="45" min="20" max="70">
+        </div>
+        <div class="field">
+          <label>Circuit vérifié</label>
+          <select id="chute-circuit">
+            <option value="mono">Monophasé (2 fils)</option>
+            <option value="tri" selected>Triphasé (3 fils + neutre)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="chute-resultats" style="display:none; background:var(--paper); border-radius:8px; padding:16px; border-left:4px solid var(--copper);">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:12px;">
+          <div>
+            <div style="font-size:10px; color:var(--ink-soft); text-transform:uppercase;">Chute de tension</div>
+            <div style="font-size:22px; font-weight:700; color:var(--forest);" id="chute-valeur">— V</div>
+          </div>
+          <div>
+            <div style="font-size:10px; color:var(--ink-soft); text-transform:uppercase;">En pourcentage</div>
+            <div style="font-size:22px; font-weight:700;" id="chute-pourcent">— %</div>
+          </div>
+          <div>
+            <div style="font-size:10px; color:var(--ink-soft); text-transform:uppercase;">Conformité</div>
+            <div style="font-size:16px; font-weight:700;" id="chute-conformite">—</div>
+          </div>
+          <div>
+            <div style="font-size:10px; color:var(--ink-soft); text-transform:uppercase;">Section minimale requise</div>
+            <div style="font-size:18px; font-weight:700; color:var(--copper);" id="chute-section-min">— mm²</div>
+          </div>
+        </div>
+        <div style="margin-top:12px; font-size:12px; color:var(--ink-soft); border-top:1px dashed var(--line); padding-top:10px;" id="chute-detail"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MODULE 2 : SCHEMA UNIFILAIRE ================= -->
+  <section id="mod-schema" class="module">
+    <div class="sheet">
+      <div class="sheet-title">
+        <div>
+          <span class="eyebrow">Module 02</span>
+          <h2>Schéma unifilaire</h2>
+          <div class="hint">Placez les symboles, reliez-les avec l'outil « Liaison », double-cliquez pour renommer.</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn small" id="schema-legend-toggle">📋 Légende des départs (bilan)</button>
+          <button class="btn danger small" id="schema-clear">Tout effacer</button>
+          <button class="btn" id="schema-export-dxf" style="border-color:var(--copper); color:var(--copper);">📐 DXF</button>
+          <button class="btn copper" id="schema-export">Télécharger en PDF</button>
+        </div>
+      </div>
+
+      <div id="schema-legend-container" style="display:none; margin-bottom:16px; overflow-x:auto;"></div>
+
+      <div class="editor-layout">
+        <div class="palette">
+          <h3>Outils</h3>
+          <button class="btn tool-btn active" data-tool="select" data-board="schema">↖ Sélection / déplacer</button>
+          <button class="btn tool-btn" data-tool="wire" data-board="schema">⤢ Liaison</button>
+          <button class="btn tool-btn" data-tool="wire:ondule" data-board="schema" style="border-color:#C0392B; color:#C0392B;">⤢ Liaison réseau ondulé</button>
+          <button class="btn tool-btn" data-tool="rotate" data-board="schema">⟳ Pivoter 90°</button>
+          <button class="btn tool-btn" data-tool="delete" data-board="schema">✕ Supprimer</button>
+          <hr class="sep">
+          <h3>Symboles</h3>
+          <button class="btn tool-btn" data-tool="place:source" data-board="schema">Arrivée réseau</button>
+          <button class="btn tool-btn" data-tool="place:transfo" data-board="schema">Transformateur</button>
+          <button class="btn tool-btn" data-tool="place:disjoncteur" data-board="schema">Disjoncteur</button>
+          <button class="btn tool-btn" data-tool="place:diff" data-board="schema">Disj. différentiel</button>
+          <button class="btn tool-btn" data-tool="place:sectionneur" data-board="schema">Sectionneur</button>
+          <button class="btn tool-btn" data-tool="place:fusible" data-board="schema">Fusible</button>
+          <button class="btn tool-btn" data-tool="place:tableau" data-board="schema">Tableau / TGBT</button>
+          <button class="btn tool-btn" data-tool="place:compteur" data-board="schema">Compteur</button>
+          <button class="btn tool-btn" data-tool="place:moteur" data-board="schema">Départ moteur</button>
+          <button class="btn tool-btn" data-tool="place:contacteur" data-board="schema">Contacteur</button>
+          <button class="btn tool-btn" data-tool="place:relais_th" data-board="schema">Relais thermique</button>
+          <button class="btn tool-btn" data-tool="place:variateur" data-board="schema">Variateur (VFD)</button>
+          <button class="btn tool-btn" data-tool="place:inverseur" data-board="schema">Inverseur de source</button>
+          <button class="btn tool-btn" data-tool="place:groupe_elec" data-board="schema">Groupe électrogène</button>
+          <button class="btn tool-btn" data-tool="place:parafoudre" data-board="schema">Parafoudre</button>
+          <button class="btn tool-btn" data-tool="place:condensateur" data-board="schema">Condensateur</button>
+          <button class="btn tool-btn" data-tool="place:onduleur_ups" data-board="schema">Onduleur / UPS</button>
+          <button class="btn tool-btn" data-tool="place:ampermetre" data-board="schema">Ampèremètre</button>
+          <button class="btn tool-btn" data-tool="place:voltmetre" data-board="schema">Voltmètre</button>
+          <button class="btn tool-btn" data-tool="place:coffret" data-board="schema">Coffret de coupure</button>
+          <button class="btn tool-btn" data-tool="place:baes" data-board="schema">Éclairage sécu. (BAES)</button>
+          <button class="btn tool-btn" data-tool="place:terre" data-board="schema">Prise de terre</button>
+          <button class="btn tool-btn" data-tool="place:texte" data-board="schema">+ Texte</button>
+          <button class="btn tool-btn" data-tool="cote" data-board="schema">📏 Cote / mesure</button>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="schema-canvas" class="board" width="1200" height="720"></canvas>
+        </div>
+      </div>
+
+      <div class="sheet-title" style="margin-top:20px;">
+        <div>
+          <span class="eyebrow">Synchronisé avec le module 01</span>
+          <h2 style="font-size:16px;">Légende des départs</h2>
+          <div class="hint">Générée automatiquement depuis le Bilan de puissance. Modifiez le « Repère » là-bas (ex : ECL1, PC1) et il se met à jour ici. La section de câble est suggérée à titre indicatif — ajustez-la selon la longueur et la méthode de pose.</div>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="bilan" id="schema-departs-table">
+          <thead>
+            <tr>
+              <th>Repère</th>
+              <th>Désignation</th>
+              <th>P. installée (W)</th>
+              <th>Courant estimé (A)</th>
+              <th>Section de câble (mm²)</th>
+            </tr>
+          </thead>
+          <tbody id="schema-departs-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="cartouche-fields">
+        <div class="field"><label>Projet / Client</label><input id="schema-projet" placeholder="Ex : EGAB AZUR — Bâtiment d'astreinte"></div>
+        <div class="field"><label>Indice</label><input id="schema-indice" value="A"></div>
+        <div class="field"><label>Date</label><input type="date" id="schema-date"></div>
+        <div class="field"><label>Dessiné par</label><input id="schema-auteur" placeholder="Christ — ELAM ÉNERGIE"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MODULE 3 : PLAN ELECTRIQUE ================= -->
+  <section id="mod-plan" class="module">
+    <div class="sheet">
+      <div class="sheet-title">
+        <div>
+          <span class="eyebrow">Module 03</span>
+          <h2>Plan électrique</h2>
+          <div class="hint">Importez un fond de plan (optionnel), positionnez les points électriques et tracez les liaisons.</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn danger small" id="plan-clear">Tout effacer</button>
+          <button class="btn" id="plan-export-dxf" style="border-color:var(--copper); color:var(--copper);">📐 DXF</button>
+          <button class="btn copper" id="plan-export">Télécharger en PDF</button>
+        </div>
+      </div>
+
+      <div class="editor-layout">
+        <div class="palette">
+          <h3>Fond de plan</h3>
+          <button class="btn file-btn small" style="width:100%; margin-bottom:8px;">Importer une image
+            <input type="file" id="plan-bg-input" accept="image/*">
+          </button>
+          <div id="plan-bg-filename" class="hint" style="margin-bottom:8px; word-break:break-all;"></div>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Opacité</label>
+            <input type="range" id="plan-bg-opacity" min="10" max="100" value="55" style="width:100%;">
+          </div>
+          <button class="btn tool-btn small" data-tool="bg-move" data-board="plan" style="width:100%; margin-bottom:6px;">✥ Déplacer le fond</button>
+          <div style="display:flex; gap:6px; margin-bottom:6px;">
+            <button class="btn small" id="plan-bg-zoom-out" style="flex:1;">− Zoom</button>
+            <button class="btn small" id="plan-bg-zoom-in" style="flex:1;">+ Zoom</button>
+          </div>
+          <div style="display:flex; gap:6px; margin-bottom:8px;">
+            <button class="btn small" id="plan-bg-reset" style="flex:1;">Réinitialiser</button>
+            <button class="btn small danger" id="plan-bg-remove" style="flex:1;">Retirer</button>
+          </div>
+          <hr class="sep">
+          <h3>Outils</h3>
+          <button class="btn tool-btn active" data-tool="select" data-board="plan">↖ Sélection / déplacer</button>
+          <button class="btn tool-btn" data-tool="wire" data-board="plan">⤢ Câble / liaison</button>
+          <button class="btn tool-btn" data-tool="wire:ondule" data-board="plan" style="border-color:#C0392B; color:#C0392B;">⤢ Câble réseau ondulé</button>
+          <button class="btn tool-btn" data-tool="rotate" data-board="plan">⟳ Pivoter 90°</button>
+          <button class="btn tool-btn" data-tool="cote" data-board="plan">📏 Cote / mesure</button>
+          <button class="btn tool-btn" data-tool="delete" data-board="plan">✕ Supprimer</button>
+          <hr class="sep">
+          <h3>Alimentation &amp; terre</h3>
+          <button class="btn tool-btn" data-tool="place:arrivee_seeg_tri" data-board="plan">Arrivée SEEG triphasée</button>
+          <button class="btn tool-btn" data-tool="place:arrivee_seeg_mono" data-board="plan">Arrivée SEEG monophasée</button>
+          <button class="btn tool-btn" data-tool="place:groupe_elec" data-board="plan">Groupe électrogène</button>
+          <button class="btn tool-btn" data-tool="place:onduleur" data-board="plan">Onduleur</button>
+          <button class="btn tool-btn" data-tool="place:chemin_cable" data-board="plan">Chemin de câbles</button>
+          <button class="btn tool-btn" data-tool="place:terre" data-board="plan">Mise à la terre</button>
+          <hr class="sep">
+          <h3>Symboles — Prises &amp; réseau</h3>
+          <button class="btn tool-btn" data-tool="place:prise" data-board="plan">Prise 16A</button>
+          <button class="btn tool-btn" data-tool="place:prise_etanche" data-board="plan">Prise étanche</button>
+          <button class="btn tool-btn" data-tool="place:prise_rj45" data-board="plan">Prise RJ45</button>
+          <button class="btn tool-btn" data-tool="place:prise_tel" data-board="plan">Prise téléphone</button>
+          <button class="btn tool-btn" data-tool="place:prise_ondulee" data-board="plan" style="border-color:#C0392B; color:#C0392B;">Prise ondulée</button>
+          <button class="btn tool-btn" data-tool="place:tableau_vdi" data-board="plan">Tableau VDI</button>
+          <h3 style="margin-top:10px;">Éclairage &amp; commande</h3>
+          <button class="btn tool-btn" data-tool="place:inter" data-board="plan">Interrupteur simple</button>
+          <button class="btn tool-btn" data-tool="place:va_et_vient" data-board="plan">Va-et-vient</button>
+          <button class="btn tool-btn" data-tool="place:inter_double" data-board="plan">Inter. double allumage</button>
+          <button class="btn tool-btn" data-tool="place:inter_double_vv" data-board="plan">Double allumage va-et-vient</button>
+          <button class="btn tool-btn" data-tool="place:lum_plafond" data-board="plan">Point lumineux</button>
+          <button class="btn tool-btn" data-tool="place:spot" data-board="plan">Spot encastré</button>
+          <button class="btn tool-btn" data-tool="place:reglette" data-board="plan">Réglette LED</button>
+          <button class="btn tool-btn" data-tool="place:ruban_led" data-board="plan">Ruban LED</button>
+          <button class="btn tool-btn" data-tool="place:detecteur_mvt_lum" data-board="plan">Détecteur mvt (éclairage)</button>
+          <button class="btn tool-btn" data-tool="place:applique" data-board="plan">Applique murale</button>
+          <button class="btn tool-btn" data-tool="place:hublot" data-board="plan">Hublot</button>
+          <button class="btn tool-btn" data-tool="place:suspension" data-board="plan">Suspension</button>
+          <button class="btn tool-btn" data-tool="place:downlight_ip" data-board="plan">Downlight étanche</button>
+          <button class="btn tool-btn" data-tool="place:projecteur" data-board="plan">Projecteur</button>
+          <button class="btn tool-btn" data-tool="place:lampe_ext" data-board="plan">Lampadaire extérieur</button>
+          <button class="btn tool-btn" data-tool="place:volet_roulant" data-board="plan">Volet roulant</button>
+          <h3 style="margin-top:10px;">Sécurité &amp; confort</h3>
+          <button class="btn tool-btn" data-tool="place:detecteur_mvt" data-board="plan">Détecteur mouvement</button>
+          <button class="btn tool-btn" data-tool="place:detecteur_fumee" data-board="plan">Détecteur fumée</button>
+          <button class="btn tool-btn" data-tool="place:camera" data-board="plan">Caméra</button>
+          <button class="btn tool-btn" data-tool="place:sirene" data-board="plan">Sirène / alarme</button>
+          <button class="btn tool-btn" data-tool="place:interphone" data-board="plan">Interphone</button>
+          <button class="btn tool-btn" data-tool="place:climatiseur" data-board="plan">Climatiseur</button>
+          <button class="btn tool-btn" data-tool="place:vmc" data-board="plan">VMC / ventilateur</button>
+          <button class="btn tool-btn" data-tool="place:chauffe_eau" data-board="plan">Chauffe-eau</button>
+          <h3 style="margin-top:10px;">Distribution</h3>
+          <button class="btn tool-btn" data-tool="place:tableau_elec" data-board="plan">Tableau électrique</button>
+          <button class="btn tool-btn" data-tool="place:texte" data-board="plan">+ Texte</button>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="plan-canvas" class="board" width="1200" height="720"></canvas>
+        </div>
+      </div>
+
+      <div class="cartouche-fields">
+        <div class="field"><label>Projet / Client</label><input id="plan-projet" placeholder="Ex : AFG Bank Gabon — Agence PK8"></div>
+        <div class="field"><label>Indice</label><input id="plan-indice" value="A"></div>
+        <div class="field"><label>Date</label><input type="date" id="plan-date"></div>
+        <div class="field"><label>Dessiné par</label><input id="plan-auteur" placeholder="Christ — ELAM ÉNERGIE"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MODULE 4 : PROJET SOLAIRE ================= -->
+  <section id="mod-solaire" class="module">
+    <div class="sheet">
+      <div class="sheet-title">
+        <div>
+          <span class="eyebrow">Module 04</span>
+          <h2>Dimensionnement solaire</h2>
+          <div class="hint">Estimation rapide d'un kit solaire autonome ou hybride à partir de la consommation journalière.</div>
+        </div>
+        <button class="btn copper" id="solaire-export-calc">Télécharger le dimensionnement en PDF</button>
+      </div>
+
+      <div class="config-row" style="border-top:none; padding-top:0;">
+        <div class="field">
+          <label>Consommation journalière (kWh/j)</label>
+          <input type="number" id="sol-conso" value="10">
+        </div>
+        <div class="field">
+          <label>Irradiation solaire (kWh/m²/j)</label>
+          <input type="number" step="0.1" id="sol-irradiation" value="4.5">
+        </div>
+        <div class="field">
+          <label>Autonomie souhaitée (jours)</label>
+          <input type="number" step="0.5" id="sol-autonomie" value="1">
+        </div>
+        <div class="field">
+          <label>Type de batterie</label>
+          <select id="sol-batterie-type">
+            <option value="lithium" selected>Lithium (DoD 90%)</option>
+            <option value="plomb">Plomb-acide (DoD 50%)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Tension du parc batterie (V)</label>
+          <select id="sol-tension-batt">
+            <option value="12">12 V</option>
+            <option value="24">24 V</option>
+            <option value="48" selected>48 V</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Puissance unitaire panneau (Wc)</label>
+          <input type="number" id="sol-panneau-wc" value="550">
+        </div>
+        <div class="field">
+          <label>Capacité unitaire batterie (kWh)</label>
+          <input type="number" step="0.1" id="sol-batt-kwh" value="5.12">
+        </div>
+        <div class="field">
+          <label>Rendement système global</label>
+          <input type="number" step="0.01" id="sol-rendement" value="0.8">
+        </div>
+      </div>
+
+      <div class="totals-grid" id="solaire-totals"></div>
+
+      <div class="cartouche-fields">
+        <div class="field"><label>Projet / Client</label><input id="solaire-calc-projet" placeholder="Ex : Station-service isolée — Kit L"></div>
+        <div class="field"><label>Indice</label><input id="solaire-calc-indice" value="A"></div>
+        <div class="field"><label>Date</label><input type="date" id="solaire-calc-date"></div>
+        <div class="field"><label>Dessiné par</label><input id="solaire-calc-auteur" placeholder="Christ — ELAM ÉNERGIE"></div>
+      </div>
+    </div>
+
+    <div class="sheet">
+      <div class="sheet-title">
+        <div>
+          <span class="eyebrow">Module 04</span>
+          <h2>Schéma solaire (PV)</h2>
+          <div class="hint">Champ PV, régulation, stockage, onduleur et secours GE — pour vos kits photovoltaïques.</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn danger small" id="solaire-clear">Tout effacer</button>
+          <button class="btn" id="solaire-export-dxf" style="border-color:var(--copper); color:var(--copper);">📐 DXF</button>
+          <button class="btn copper" id="solaire-export">Télécharger en PDF</button>
+        </div>
+      </div>
+
+      <div class="editor-layout">
+        <div class="palette">
+          <h3>Outils</h3>
+          <button class="btn tool-btn active" data-tool="select" data-board="solaire">↖ Sélection / déplacer</button>
+          <button class="btn tool-btn" data-tool="wire" data-board="solaire">⤢ Liaison</button>
+          <button class="btn tool-btn" data-tool="wire:ondule" data-board="solaire" style="border-color:#C0392B; color:#C0392B;">⤢ Liaison réseau ondulé</button>
+          <button class="btn tool-btn" data-tool="cote" data-board="solaire">📏 Cote / mesure</button>
+          <button class="btn tool-btn" data-tool="delete" data-board="solaire">✕ Supprimer</button>
+          <hr class="sep">
+          <h3>Champ PV &amp; régulation</h3>
+          <button class="btn tool-btn" data-tool="place:panneau_pv" data-board="solaire">Panneau PV</button>
+          <button class="btn tool-btn" data-tool="place:boite_jonction" data-board="solaire">Boîte de jonction</button>
+          <button class="btn tool-btn" data-tool="place:parafoudre_dc" data-board="solaire">Parafoudre DC</button>
+          <button class="btn tool-btn" data-tool="place:disjoncteur_dc" data-board="solaire">Disjoncteur DC</button>
+          <button class="btn tool-btn" data-tool="place:regulateur" data-board="solaire">Régulateur MPPT</button>
+          <h3 style="margin-top:10px;">Stockage &amp; conversion</h3>
+          <button class="btn tool-btn" data-tool="place:batterie" data-board="solaire">Parc batteries</button>
+          <button class="btn tool-btn" data-tool="place:onduleur_solaire" data-board="solaire">Onduleur</button>
+          <button class="btn tool-btn" data-tool="place:onduleur_hybride" data-board="solaire">Onduleur hybride</button>
+          <h3 style="margin-top:10px;">Réseau &amp; secours</h3>
+          <button class="btn tool-btn" data-tool="place:compteur_bidir" data-board="solaire">Compteur bidirectionnel</button>
+          <button class="btn tool-btn" data-tool="place:groupe_elec" data-board="solaire">Groupe électrogène</button>
+          <button class="btn tool-btn" data-tool="place:inverseur" data-board="solaire">Inverseur de source</button>
+          <button class="btn tool-btn" data-tool="place:tableau" data-board="solaire">Tableau AC</button>
+          <button class="btn tool-btn" data-tool="place:terre" data-board="solaire">Prise de terre</button>
+          <button class="btn tool-btn" data-tool="place:texte" data-board="solaire">+ Texte</button>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="solaire-canvas" class="board" width="1200" height="720"></canvas>
+        </div>
+      </div>
+
+      <div class="cartouche-fields">
+        <div class="field"><label>Projet / Client</label><input id="solaire-projet" placeholder="Ex : Kit L — 66 kWc / 538 kWh"></div>
+        <div class="field"><label>Indice</label><input id="solaire-indice" value="A"></div>
+        <div class="field"><label>Date</label><input type="date" id="solaire-date"></div>
+        <div class="field"><label>Dessiné par</label><input id="solaire-auteur" placeholder="Christ — ELAM ÉNERGIE"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MODULE 5 : CHEMIN DE CABLES ================= -->
+  <section id="mod-chemin" class="module">
+    <div class="sheet">
+      <div class="sheet-title">
+        <div>
+          <span class="eyebrow">Module 05</span>
+          <h2>Parcours chemin de câbles</h2>
+          <div class="hint">Importez le plan du bâtiment, tracez le parcours du chemin de câbles et posez les raccords (coude, té, croisement...) aux changements de direction.</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn danger small" id="chemin-clear">Tout effacer</button>
+          <button class="btn" id="chemin-export-dxf" style="border-color:var(--copper); color:var(--copper);">📐 DXF</button>
+          <button class="btn copper" id="chemin-export">Télécharger en PDF</button>
+        </div>
+      </div>
+
+      <div class="editor-layout">
+        <div class="palette">
+          <h3>Fond de plan</h3>
+          <button class="btn file-btn small" style="width:100%; margin-bottom:8px;">Importer une image
+            <input type="file" id="chemin-bg-input" accept="image/*">
+          </button>
+          <div id="chemin-bg-filename" class="hint" style="margin-bottom:8px; word-break:break-all;"></div>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Opacité</label>
+            <input type="range" id="chemin-bg-opacity" min="10" max="100" value="55" style="width:100%;">
+          </div>
+          <button class="btn tool-btn small" data-tool="bg-move" data-board="chemin" style="width:100%; margin-bottom:6px;">✥ Déplacer le fond</button>
+          <div style="display:flex; gap:6px; margin-bottom:6px;">
+            <button class="btn small" id="chemin-bg-zoom-out" style="flex:1;">− Zoom</button>
+            <button class="btn small" id="chemin-bg-zoom-in" style="flex:1;">+ Zoom</button>
+          </div>
+          <div style="display:flex; gap:6px; margin-bottom:8px;">
+            <button class="btn small" id="chemin-bg-reset" style="flex:1;">Réinitialiser</button>
+            <button class="btn small danger" id="chemin-bg-remove" style="flex:1;">Retirer</button>
+          </div>
+          <hr class="sep">
+          <h3>Outils</h3>
+          <button class="btn tool-btn active" data-tool="select" data-board="chemin">↖ Sélection / déplacer</button>
+          <button class="btn tool-btn" data-tool="wire" data-board="chemin">⤢ Tracer le chemin</button>
+          <button class="btn tool-btn" data-tool="rotate" data-board="chemin">⟳ Pivoter 90°</button>
+          <button class="btn tool-btn" data-tool="cote" data-board="chemin">📏 Cote / mesure</button>
+          <button class="btn tool-btn" data-tool="delete" data-board="chemin">✕ Supprimer</button>
+          <hr class="sep">
+          <h3>Raccords &amp; changements de direction</h3>
+          <button class="btn tool-btn" data-tool="place:about" data-board="chemin">Départ / about</button>
+          <button class="btn tool-btn" data-tool="place:coude_90" data-board="chemin">Coude 90°</button>
+          <button class="btn tool-btn" data-tool="place:te" data-board="chemin">Té (dérivation en T)</button>
+          <button class="btn tool-btn" data-tool="place:croix" data-board="chemin">Croisement (4 voies)</button>
+          <button class="btn tool-btn" data-tool="place:reduction" data-board="chemin">Réduction de largeur</button>
+          <button class="btn tool-btn" data-tool="place:descente" data-board="chemin">Descente (traversée)</button>
+          <button class="btn tool-btn" data-tool="place:montee" data-board="chemin">Montée (traversée)</button>
+          <button class="btn tool-btn" data-tool="place:texte" data-board="chemin">+ Texte</button>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="chemin-canvas" class="board" width="1200" height="720"></canvas>
+        </div>
+      </div>
+      <div class="hint" style="margin-top:10px;">Astuce : posez d'abord les raccords (coude, té...) aux points clés de votre plan, puis utilisez « Tracer le chemin » pour relier chaque raccord au suivant — le tronçon s'affiche en style échelle/tôle perforée, fidèle à un chemin de câbles réel. Utilisez l'outil « ⟳ Pivoter 90° » pour orienter un coude ou un té dans le bon sens (cliquez sur le symbole à chaque clic pour le faire tourner par pas de 90°).</div>
+
+      <div class="cartouche-fields">
+        <div class="field"><label>Projet / Client</label><input id="chemin-projet" placeholder="Ex : EGAB AZUR — Bâtiment d'astreinte"></div>
+        <div class="field"><label>Indice</label><input id="chemin-indice" value="A"></div>
+        <div class="field"><label>Date</label><input type="date" id="chemin-date"></div>
+        <div class="field"><label>Dessiné par</label><input id="chemin-auteur" placeholder="Christ — ELAM ÉNERGIE"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>ELAM ÉNERGIE — Outil interne de production de documents techniques (bilan, schémas, plans, projets solaires, chemins de câbles). Les symboles sont simplifiés à des fins d'édition rapide.<br>© ELAM ÉNERGIE — Tous droits réservés. Toute copie ou distribution non autorisée est interdite.</footer>
+</main>
+</div>
+
+<script>
+/* =========================================================
+   NAVIGATION
+========================================================= */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.module').forEach(m=>m.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.target).classList.add('active');
+  });
+});
+document.getElementById('bilan-date').valueAsDate = new Date();
+document.getElementById('schema-date').valueAsDate = new Date();
+document.getElementById('plan-date').valueAsDate = new Date();
+document.getElementById('solaire-date').valueAsDate = new Date();
+document.getElementById('solaire-calc-date').valueAsDate = new Date();
+document.getElementById('chemin-date').valueAsDate = new Date();
+
+const FOREST = '#153327';
+const COPPER = '#C97C3D';
+const INK = '#1B1E1B';
+const GRID = '#E4E0D0';
+
+/* ---------- Robust PDF download helper ---------- */
+function pdfLibsReady(){
+  if(!window.jspdf || !window.jspdf.jsPDF){
+    alert("Le générateur de PDF n'a pas pu se charger (il a besoin d'une connexion internet). Ouvrez ce fichier dans un navigateur (Chrome, Safari, Edge...) plutôt que dans un aperçu intégré, vérifiez votre connexion, puis réessayez.");
+    return false;
+  }
+  return true;
+}
+function downloadPDF(doc, filename){
+  try{
+    doc.save(filename);
+  }catch(err){
+    try{
+      const blob = doc.output('blob');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    }catch(err2){
+      alert("Impossible de télécharger le PDF automatiquement.\n\nEssayez d'ouvrir ce fichier dans un navigateur mobile (pas dans un aperçu intégré), puis réessayez. Si le PDF s'ouvre dans un nouvel onglet au lieu de se télécharger, utilisez le bouton « Partager » ou « Enregistrer » de votre navigateur.\n\nDétail technique : " + err2.message);
+    }
+  }
+}
+
+/* =========================================================
+   MODULE 1 : BILAN DE PUISSANCE
+========================================================= */
+let bilanRows = [];
+let bilanId = 1;
+
+/* ---------- Auto-complétion des équipements courants ---------- */
+const EQUIPEMENTS = {
+  'éclairage': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
+  'eclairage': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
+  'lumiere':   { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
+  'led':       { prefix:'ECL', pu:400, section:1.5, ku:0.9 },
+  'spot':      { prefix:'ECL', pu:200, section:1.5, ku:0.9 },
+  'prise':     { prefix:'PC',  pu:3000, section:2.5, ku:0.5 },
+  'prises':    { prefix:'PC',  pu:3000, section:2.5, ku:0.5 },
+  'climatisation': { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
+  'clim':      { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
+  'split':     { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
+  'chauffe-eau': { prefix:'ECS', pu:2000, section:2.5, ku:0.8 },
+  'chauffe eau': { prefix:'ECS', pu:2000, section:2.5, ku:0.8 },
+  'ecs':       { prefix:'ECS', pu:2000, section:2.5, ku:0.8 },
+  'four':      { prefix:'CUIS', pu:3000, section:4, ku:0.7 },
+  'plaques':   { prefix:'CUIS', pu:6000, section:6, ku:0.6 },
+  'cuisson':   { prefix:'CUIS', pu:6000, section:6, ku:0.6 },
+  'moteur':    { prefix:'MOT', pu:1500, section:2.5, ku:0.8 },
+  'pompe':     { prefix:'MOT', pu:1500, section:2.5, ku:0.8 },
+  'vmc':       { prefix:'VMC', pu:300, section:1.5, ku:0.9 },
+  'ventilateur': { prefix:'VMC', pu:500, section:1.5, ku:0.9 },
+  'ascenseur': { prefix:'ASC', pu:7500, section:10, ku:0.6 }
+};
+function normaliserTexte(t){ return (t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); }
+function detecterEquipement(designation){
+  const n = normaliserTexte(designation);
+  if(!n) return null;
+  for(const [cle,val] of Object.entries(EQUIPEMENTS)){
+    if(n.includes(normaliserTexte(cle))) return { ...val, cle };
+  }
+  return null;
+}
+
+function suggestRepereFromPrefix(prefix, existants){
+  const list = existants || bilanRows.map(r=>r.repere);
+  const count = list.filter(r=>(r||'').startsWith(prefix)).length;
+  return prefix + (count+1);
+}
+function suggestRepere(nom){
+  const n = (nom||'').toLowerCase();
+  let prefix = 'D';
+  if(n.includes('éclair') || n.includes('eclair') || n.includes('lum')) prefix = 'ECL';
+  else if(n.includes('prise') || n.includes('pc')) prefix = 'PC';
+  else if(n.includes('clim')) prefix = 'CLIM';
+  else if(n.includes('chauffe') || n.includes('eau chaude') || n.includes('ecs')) prefix = 'ECS';
+  else if(n.includes('moteur') || n.includes('pompe')) prefix = 'MOT';
+  else if(n.includes('four') || n.includes('cuisson')) prefix = 'CUIS';
+  return suggestRepereFromPrefix(prefix);
+}
+
+function bilanAddRow(data){
+  const id = bilanId++;
+  const nom = (data && data.nom) || 'Récepteur '+id;
+  const repere = (data && data.repere) || suggestRepere(nom);
+  bilanRows.push(Object.assign({id, nom, pu:1000, qte:1, ku:1, section:2.5, repere}, data||{}));
+  renderBilan();
+}
+
+function renderBilan(){
+  const tbody = document.getElementById('bilan-tbody');
+  tbody.innerHTML = '';
+  bilanRows.forEach(row=>{
+    const pInstallee = row.pu * row.qte;
+    const pAbsorbee = pInstallee * row.ku;
+    const tr = document.createElement('tr');
+    tr.dataset.id = row.id;
+    tr.innerHTML = `
+      <td><input value="${row.repere||''}" data-field="repere" data-id="${row.id}" style="font-weight:600; color:var(--forest);" placeholder="ECL1"></td>
+      <td><input value="${row.nom}" data-field="nom" data-id="${row.id}"></td>
+      <td><input type="number" value="${row.pu}" data-field="pu" data-id="${row.id}"></td>
+      <td><input type="number" value="${row.qte}" data-field="qte" data-id="${row.id}" min="1"></td>
+      <td><input type="number" step="0.05" value="${row.ku}" data-field="ku" data-id="${row.id}" min="0" max="1"></td>
+      <td><input type="number" step="0.5" value="${row.section!==undefined?row.section:2.5}" data-field="section" data-id="${row.id}" min="0"></td>
+      <td class="num" data-cell="sectionSuggeree" data-id="${row.id}" style="color:var(--copper); font-weight:600;">—</td>
+      <td class="num" data-cell="installee">${pInstallee.toLocaleString('fr-FR')}</td>
+      <td class="num" data-cell="absorbee">${pAbsorbee.toLocaleString('fr-FR')}</td>
+      <td><button class="rm-row" data-id="${row.id}" title="Supprimer">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input', e=>{
+      const id = Number(e.target.dataset.id);
+      const field = e.target.dataset.field;
+      const row = bilanRows.find(r=>r.id===id);
+      if(!row) return;
+      row[field] = (field==='nom' || field==='repere') ? e.target.value : Number(e.target.value)||0;
+
+      // Auto-complétion : si la désignation correspond à un équipement connu et que
+      // ce n'est pas le même équipement déjà détecté juste avant, on pré-remplit
+      // puissance / Ku / section / repère (l'utilisateur reste libre de les modifier ensuite).
+      if(field==='nom'){
+        const match = detecterEquipement(row.nom);
+        const matchKey = match ? match.cle : null;
+        if(matchKey && matchKey !== row._lastMatchedKey){
+          row.pu = match.pu; row.ku = match.ku; row.section = match.section;
+          const existants = bilanRows.map(r=>r.repere).filter(r=>r!==row.repere);
+          row.repere = suggestRepereFromPrefix(match.prefix, existants);
+          row._lastMatchedKey = matchKey;
+          const tr2 = e.target.closest('tr');
+          if(tr2){
+            const puInput = tr2.querySelector('input[data-field="pu"]');
+            const secInput = tr2.querySelector('input[data-field="section"]');
+            const kuInput = tr2.querySelector('input[data-field="ku"]');
+            const repInput = tr2.querySelector('input[data-field="repere"]');
+            if(puInput) puInput.value = row.pu;
+            if(secInput) secInput.value = row.section;
+            if(kuInput) kuInput.value = row.ku;
+            if(repInput) repInput.value = row.repere;
+          }
+        } else if(!matchKey){
+          row._lastMatchedKey = null;
+        }
+      }
+
+      // Ne PAS reconstruire tout le tableau ici (ça ferait perdre le focus/curseur
+      // pendant la saisie). On met juste à jour les cellules calculées de CETTE ligne,
+      // et les totaux/légende ailleurs sur la page.
+      const tr = e.target.closest('tr');
+      if(tr){
+        const pInstallee = row.pu * row.qte;
+        const pAbsorbee = pInstallee * row.ku;
+        const cellInstallee = tr.querySelector('[data-cell="installee"]');
+        const cellAbsorbee = tr.querySelector('[data-cell="absorbee"]');
+        if(cellInstallee) cellInstallee.textContent = pInstallee.toLocaleString('fr-FR');
+        if(cellAbsorbee) cellAbsorbee.textContent = pAbsorbee.toLocaleString('fr-FR');
+      }
+      computeBilanTotals();
+      if(typeof renderDepartsLegend==='function') renderDepartsLegend();
+      if(typeof updateSuggestedSections==='function') updateSuggestedSections();
+    });
+  });
+  tbody.querySelectorAll('.rm-row').forEach(b=>{
+    b.addEventListener('click', e=>{
+      bilanRows = bilanRows.filter(r=>r.id!==Number(e.target.dataset.id));
+      renderBilan();
+    });
+  });
+  computeBilanTotals();
+  if(typeof renderDepartsLegend==='function') renderDepartsLegend();
+  if(typeof updateSuggestedSections==='function') updateSuggestedSections();
+}
+
+function computeBilanTotals(){
+  const pInstalleeTotal = bilanRows.reduce((s,r)=>s+r.pu*r.qte,0);
+  const pAbsorbeeTotal = bilanRows.reduce((s,r)=>s+r.pu*r.qte*r.ku,0);
+  const ks = Number(document.getElementById('bilan-ks').value)||1;
+  const cosphi = Number(document.getElementById('bilan-cosphi').value)||0.85;
+  const tension = Number(document.getElementById('bilan-tension').value)||400;
+  const regime = document.getElementById('bilan-regime').value;
+  const pFoisonnee = pAbsorbeeTotal * ks;
+  const sApparente = cosphi>0 ? pFoisonnee/cosphi : 0;
+  const courant = regime==='tri' ? sApparente/(tension*Math.sqrt(3)) : sApparente/tension;
+
+  const totals = {pInstalleeTotal, pAbsorbeeTotal, pFoisonnee, sApparente, courant, ks, cosphi, tension, regime};
+  const el = document.getElementById('bilan-totals');
+  el.innerHTML = `
+    <div class="total-card"><div class="lbl">P. installée totale</div><div class="val">${(pInstalleeTotal/1000).toFixed(2)} <span>kW</span></div></div>
+    <div class="total-card"><div class="lbl">P. absorbée totale</div><div class="val">${(pAbsorbeeTotal/1000).toFixed(2)} <span>kW</span></div></div>
+    <div class="total-card"><div class="lbl">P. foisonnée (Ks=${ks})</div><div class="val">${(pFoisonnee/1000).toFixed(2)} <span>kW</span></div></div>
+    <div class="total-card"><div class="lbl">Puissance apparente</div><div class="val">${(sApparente/1000).toFixed(2)} <span>kVA</span></div></div>
+    <div class="total-card"><div class="lbl">Courant d'emploi Ib</div><div class="val">${courant.toFixed(1)} <span>A</span></div></div>
+  `;
+  window._bilanTotals = totals;
+  renderProtectionRecommendations(totals);
+}
+
+/* ---------- Recommandations de protection (disjoncteurs, différentiels, parafoudre) ---------- */
+const BREAKER_SERIES = [2,4,6,10,16,20,25,32,40,50,63,80,100,125,160,200,250,315,400,500,630];
+
+function pickBreaker(current){
+  for(const cal of BREAKER_SERIES){ if(cal >= current) return cal; }
+  return BREAKER_SERIES[BREAKER_SERIES.length-1];
+}
+
+function classifyDifferential(nom){
+  const n = (nom||'').toLowerCase();
+  if(n.includes('photovolta') || n.includes('pv') || n.includes('onduleur') || n.includes('recharge') || n.includes('irve') || n.includes('borne')){
+    return {type:'B', reason:'onduleur / production DC'};
+  }
+  if(n.includes('clim') || n.includes('variateur') || n.includes('vitesse')){
+    return {type:'F', reason:'moteur à vitesse variable'};
+  }
+  if(n.includes('prise') || n.includes('lave') || n.includes('four') || n.includes('plaque') || n.includes('cuisson')
+     || n.includes('chauffe') || n.includes('pompe') || n.includes('moteur') || n.includes('informatique')
+     || n.includes('ordinateur') || n.includes('chargeur') || n.includes('congél') || n.includes('frigo')){
+    return {type:'A', reason:'récepteur électronique / à courants dérivés'};
+  }
+  return {type:'AC', reason:'circuit résistif simple (éclairage...)'};
+}
+
+function pickCourbe(rows){
+  // B : circuits résistifs purs (rare, éclairage incandescent) — C : usage général (par défaut)
+  // D : forts appels de courant au démarrage (moteurs, pompes, climatisation, ascenseur)
+  const n = rows.map(r=>(r.nom||'').toLowerCase()).join(' ');
+  if(n.includes('moteur') || n.includes('pompe') || n.includes('ascenseur') || n.includes('compresseur')) return 'D';
+  return 'C';
+}
+function pickPouvoirCoupure(pInstalleeKw){
+  if(pInstalleeKw > 100) return 25;
+  if(pInstalleeKw > 50) return 15;
+  if(pInstalleeKw > 30) return 10;
+  return 6;
+}
+function computeDdrGroups(rows, regime, tension){
+  const pTotalKw = rows.reduce((s,r)=>s+r.pu*r.qte,0)/1000;
+  const nbGroupes = Math.max(1, Math.ceil(pTotalKw / 20)); // ~20 kW par groupe, convention pratique
+  const parGroupe = Math.ceil(rows.length / nbGroupes) || 1;
+  const groupes = [];
+  for(let i=0;i<nbGroupes;i++){
+    const sousEnsemble = rows.slice(i*parGroupe, (i+1)*parGroupe);
+    if(sousEnsemble.length===0) continue;
+    const pGroupeKw = sousEnsemble.reduce((s,r)=>s+r.pu*r.qte,0)/1000;
+    const iGroupe = (pGroupeKw*1000)/230;
+    const diffTypes = sousEnsemble.map(r=>classifyDifferential(r.nom).type);
+    const typePriority = {B:4,F:3,A:2,AC:1};
+    const typeGroupe = diffTypes.reduce((a,b)=>typePriority[b]>typePriority[a]?b:a, 'AC');
+    groupes.push({
+      index:i+1,
+      calibre: pickBreaker(iGroupe),
+      type: typeGroupe,
+      sensibilite: pGroupeKw>50 ? '300 mA (+30 mA en aval)' : '30 mA',
+      poles: regime==='tri' ? 'Tétrapolaire (4P)' : 'Bipolaire (2P)',
+      departsAssocies: sousEnsemble.map(r=>r.repere||'-').join(', ')
+    });
+  }
+  return groupes;
+}
+
+function renderProtectionRecommendations(totals){
+  const tbody = document.getElementById('protection-tbody');
+  const summary = document.getElementById('protection-summary');
+  if(!tbody || !summary) return;
+
+  if(bilanRows.length===0){
+    tbody.innerHTML = '';
+    summary.innerHTML = '<div class="hint" style="padding:8px;">Ajoutez des récepteurs au bilan pour obtenir des suggestions.</div>';
+    const ddrBox = document.getElementById('protection-ddr-groups');
+    if(ddrBox) ddrBox.innerHTML = '';
+    return;
+  }
+
+  const typePriority = {B:4, F:3, A:2, AC:1};
+  let maxType = 'AC';
+  const typesUsed = new Set();
+  const polesDepart = totals.regime==='tri' ? 'Tétrapolaire (4P)' : 'Bipolaire (2P)';
+
+  const rowsHtml = bilanRows.map(r=>{
+    const pInstallee = r.pu*r.qte;
+    const ibDep = pInstallee / 230; // hypothèse : départ monophasé 230V
+    const calibre = pickBreaker(ibDep);
+    const diff = classifyDifferential(r.nom);
+    typesUsed.add(diff.type);
+    if(typePriority[diff.type] > typePriority[maxType]) maxType = diff.type;
+    return `<tr>
+      <td class="num" style="color:var(--forest); font-weight:700;">${r.repere||'-'}</td>
+      <td>${r.nom}</td>
+      <td class="num">${ibDep.toFixed(1)}</td>
+      <td class="num">${calibre} A</td>
+      <td class="num">Type ${diff.type}</td>
+    </tr>`;
+  }).join('');
+  tbody.innerHTML = rowsHtml;
+
+  // Disjoncteur de tête suggéré à partir du courant d'emploi global (Ib déjà calculé)
+  const ibTete = totals.courant;
+  const calibreTete = pickBreaker(ibTete);
+  const courbeTete = pickCourbe(bilanRows);
+  const pdcTete = pickPouvoirCoupure(totals.pInstalleeTotal/1000);
+  const polesTete = totals.regime==='tri' ? 'Tétrapolaire (4P)' : 'Bipolaire (2P)';
+  const refTete = `MCB-${calibreTete}-${courbeTete}-${totals.regime==='tri'?'4P':'2P'}`;
+
+  // Parafoudre : Gabon = zone à fort niveau kéraunique, recommandation systématique
+  const pKw = totals.pInstalleeTotal/1000;
+  let parafoudre = null;
+  if(pKw > 10){
+    parafoudre = {
+      type: pKw>50 ? 'Type 1 + Type 2' : 'Type 2',
+      niveau: pKw>50 ? '1.2 – 1.8 kV' : '1.5 kV',
+      poles: totals.regime==='tri' ? 'Tripolaire (3P)' : 'Monopolaire (1P)',
+      section: totals.regime==='tri' ? '≥ 16 mm²' : '≥ 10 mm²'
+    };
+  }
+
+  const typeLabels = {AC:'Type AC', A:'Type A', F:'Type F', B:'Type B'};
+  const typesListStr = [...typesUsed].sort((a,b)=>typePriority[b]-typePriority[a]).map(t=>typeLabels[t]).join(', ');
+
+  summary.innerHTML = `
+    <div class="total-card"><div class="lbl">Disjoncteur de tête suggéré</div><div class="val">${calibreTete} <span>A</span></div><div class="hint" style="margin-top:4px;">Courbe ${courbeTete} · ${pdcTete} kA · ${polesTete}<br><span style="font-family:'IBM Plex Mono'; font-size:10px;">${refTete}</span></div></div>
+    <div class="total-card"><div class="lbl">Différentiel(s) le(s) plus exigeant(s)</div><div class="val" style="font-size:16px;">${typeLabels[maxType]}</div></div>
+    <div class="total-card"><div class="lbl">Types différentiels nécessaires</div><div class="val" style="font-size:13px; line-height:1.4;">${typesListStr}</div></div>
+    <div class="total-card"><div class="lbl">Parafoudre recommandé</div>${parafoudre ? `<div class="val" style="font-size:16px;">${parafoudre.type}</div><div class="hint" style="margin-top:4px;">Niveau ${parafoudre.niveau} · ${parafoudre.poles}<br>Section câble : ${parafoudre.section}</div>` : `<div class="val" style="font-size:13px; color:var(--ink-soft);">Non nécessaire (< 10 kW)</div>`}</div>
+  `;
+
+  // Répartition en groupes de DDR (30 mA), pratique courante au-delà d'un seul groupe
+  const ddrGroups = computeDdrGroups(bilanRows, totals.regime, totals.tension);
+  const ddrBox = document.getElementById('protection-ddr-groups');
+  if(ddrBox){
+    ddrBox.innerHTML = `
+      <div class="hint" style="margin:14px 0 8px 0; font-weight:600; color:var(--forest);">Répartition suggérée en groupes de DDR (${ddrGroups.length} groupe${ddrGroups.length>1?'s':''})</div>
+      <div class="totals-grid">
+        ${ddrGroups.map(g=>`
+          <div class="total-card">
+            <div class="lbl">DDR n°${g.index}</div>
+            <div class="val" style="font-size:17px;">${g.calibre} A</div>
+            <div class="hint" style="margin-top:2px;">Type ${g.type} · ${g.sensibilite}<br>${g.poles}<br>Départs : ${g.departsAssocies}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+}
+
+/* =========================================================
+   CALCUL DE LA CHUTE DE TENSION (NF C 15-100)
+   © ELAM ÉNERGIE — Adaptation climat tropical
+========================================================= */
+const RHO_20 = { cuivre: 0.01724, aluminium: 0.0282 };
+const ALPHA = { cuivre: 0.00393, aluminium: 0.0039 };
+const FACTEUR_POSE = { gaine:1.0, chemin:0.85, apparent:0.95, souterrain:0.90 };
+const SECTIONS_NORMALISEES = [0.5,0.75,1.0,1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240,300];
+
+function resistiviteTemp(materiau, temp){
+  const rho20 = RHO_20[materiau] ?? RHO_20.cuivre;
+  const alpha = ALPHA[materiau] ?? ALPHA.cuivre;
+  return rho20 * (1 + alpha * (temp - 20));
+}
+
+function calculerChuteTension(){
+  const longueur = Number(document.getElementById('chute-longueur').value) || 50;
+  const section = Number(document.getElementById('chute-section').value) || 2.5;
+  const materiau = document.getElementById('chute-materiau').value;
+  const methode = document.getElementById('chute-methode').value;
+  const temp = Number(document.getElementById('chute-temp').value) || 45;
+  const circuit = document.getElementById('chute-circuit').value;
+
+  const totals = window._bilanTotals;
+  const resultatDiv = document.getElementById('chute-resultats');
+  if(!totals || !totals.courant){
+    resultatDiv.style.display = 'block';
+    document.getElementById('chute-valeur').textContent = '⚠️';
+    document.getElementById('chute-pourcent').textContent = '—';
+    const c = document.getElementById('chute-conformite');
+    c.textContent = "Calculez d'abord le bilan";
+    c.style.color = 'var(--danger)';
+    document.getElementById('chute-section-min').textContent = '—';
+    document.getElementById('chute-detail').textContent = "Ajoutez au moins un récepteur au bilan de puissance pour obtenir le courant Ib.";
+    return;
+  }
+
+  const Ib = totals.courant;
+  const tension = Number(document.getElementById('bilan-tension').value) || 400;
+  const cosphi = Number(document.getElementById('bilan-cosphi').value) || 0.85;
+  const regime = document.getElementById('bilan-regime').value;
+
+  const rho = resistiviteTemp(materiau, temp);
+  const facteurPose = FACTEUR_POSE[methode] || 1.0;
+  const R = rho * (longueur * 2) / (section * facteurPose);
+  const R_tri = rho * (longueur * Math.sqrt(3)) / (section * facteurPose);
+
+  let chuteVolt, chutePourcent, sectionMin, regimeStr;
+  const estTri = (circuit === 'tri' || regime === 'tri');
+  const deltaUmax = tension * 0.03;
+
+  if(estTri){
+    chuteVolt = Math.sqrt(3) * R_tri * Ib * cosphi;
+    regimeStr = 'triphasé';
+    sectionMin = (rho * longueur * Math.sqrt(3) * Ib * cosphi) / (deltaUmax * facteurPose);
+  } else {
+    chuteVolt = 2 * R * Ib * cosphi;
+    regimeStr = 'monophasé';
+    sectionMin = (2 * rho * longueur * Ib * cosphi) / (deltaUmax * facteurPose);
+  }
+  chutePourcent = (chuteVolt / tension) * 100;
+  const isConforme = chutePourcent < 3.0;
+  const sectionMinArrondie = SECTIONS_NORMALISEES.find(s => s >= sectionMin) || sectionMin;
+
+  resultatDiv.style.display = 'block';
+  document.getElementById('chute-valeur').textContent = chuteVolt.toFixed(2) + ' V';
+  document.getElementById('chute-pourcent').textContent = chutePourcent.toFixed(2) + '%';
+  const conformiteEl = document.getElementById('chute-conformite');
+  if(isConforme){
+    conformiteEl.textContent = '✅ Conforme (< 3%)';
+    conformiteEl.style.color = 'var(--forest)';
+  } else {
+    conformiteEl.textContent = '⚠️ NON conforme (> 3%)';
+    conformiteEl.style.color = 'var(--danger)';
+  }
+  document.getElementById('chute-section-min').textContent = sectionMinArrondie.toFixed(2) + ' mm²';
+  document.getElementById('chute-detail').innerHTML = `
+    <strong>Détails du calcul :</strong><br>
+    • Courant Ib = ${Ib.toFixed(1)} A (${regimeStr})<br>
+    • Résistivité à ${temp}°C = ${rho.toFixed(4)} Ω.mm²/m (${materiau})<br>
+    • Facteur de pose (${methode}) = ${facteurPose}<br>
+    • Chute maximale autorisée = 3% (NF C 15-100)<br>
+    ${!isConforme ? `🔧 <strong>Action recommandée :</strong> augmenter la section à ${sectionMinArrondie} mm² ou réduire la longueur.` : '✅ Dimensionnement conforme pour ce tronçon.'}
+  `;
+}
+document.getElementById('chute-calculer').addEventListener('click', calculerChuteTension);
+['chute-longueur','chute-section','chute-materiau','chute-methode','chute-temp','chute-circuit'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', ()=>{ calculerChuteTension(); updateSuggestedSections(); });
+  document.getElementById(id).addEventListener('change', ()=>{ calculerChuteTension(); updateSuggestedSections(); });
+});
+
+/* ---------- Section suggérée par départ (même hypothèses de pose que ci-dessus) ---------- */
+function calcSectionSuggereeDepart(row){
+  const longueur = Number(document.getElementById('chute-longueur').value) || 50;
+  const temp = Number(document.getElementById('chute-temp').value) || 45;
+  const materiau = document.getElementById('chute-materiau').value;
+  const methode = document.getElementById('chute-methode').value;
+  const facteurPose = FACTEUR_POSE[methode] || 1.0;
+  const rho = resistiviteTemp(materiau, temp);
+
+  const P = row.pu * row.qte;
+  const cosphi = Number(document.getElementById('bilan-cosphi').value) || 0.85;
+  const tension = Number(document.getElementById('bilan-tension').value) || 400;
+  const regime = document.getElementById('bilan-regime').value;
+  const I = regime === 'tri' ? P / (tension * Math.sqrt(3) * cosphi) : P / (tension * cosphi);
+
+  const deltaUmax = tension * 0.03;
+  const sectionMin = regime === 'tri'
+    ? (rho * longueur * Math.sqrt(3) * I * cosphi) / (deltaUmax * facteurPose)
+    : (2 * rho * longueur * I * cosphi) / (deltaUmax * facteurPose);
+
+  return SECTIONS_NORMALISEES.find(s => s >= sectionMin) || sectionMin;
+}
+function updateSuggestedSections(){
+  bilanRows.forEach(row=>{
+    const cell = document.querySelector(`[data-cell="sectionSuggeree"][data-id="${row.id}"]`);
+    if(cell){
+      const s = calcSectionSuggereeDepart(row);
+      cell.textContent = s.toFixed(2) + ' mm²';
+    }
+  });
+}
+['bilan-ks','bilan-cosphi','bilan-tension','bilan-regime'].forEach(id=>{
+  document.getElementById(id).addEventListener('change', ()=>{
+    if(document.getElementById('chute-resultats').style.display === 'block') calculerChuteTension();
+    updateSuggestedSections();
+  });
+});
+updateSuggestedSections();
+
+/* ---------- Légende des départs (synchronisée avec le bilan de puissance) ---------- */
+function renderDepartsLegend(){
+  const container = document.getElementById('schema-legend-container');
+  if(!container) return;
+  if(bilanRows.length===0){
+    container.innerHTML = '<div class="hint" style="padding:10px;">Aucun récepteur dans le bilan de puissance pour le moment.</div>';
+    return;
+  }
+  const rowsHtml = bilanRows.map(r=>{
+    const pInstallee = r.pu*r.qte;
+    return `<tr>
+      <td class="num" style="color:var(--forest); font-weight:700;">${r.repere||'-'}</td>
+      <td>${r.nom}</td>
+      <td class="num">${pInstallee.toLocaleString('fr-FR')}</td>
+      <td class="num">${(r.section!==undefined?r.section:2.5)}</td>
+    </tr>`;
+  }).join('');
+  container.innerHTML = `
+    <table class="bilan" style="min-width:520px;">
+      <thead><tr>
+        <th style="width:14%">Repère départ</th>
+        <th>Désignation</th>
+        <th>P. installée (W)</th>
+        <th>Section câble (mm²)</th>
+      </tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div class="hint" style="margin-top:6px;">Cette légende reprend automatiquement les lignes du Bilan de puissance (Module 01). Modifiez-les là-bas pour les mettre à jour ici.</div>
+  `;
+}
+document.getElementById('schema-legend-toggle').addEventListener('click', ()=>{
+  const container = document.getElementById('schema-legend-container');
+  const willShow = container.style.display === 'none';
+  container.style.display = willShow ? 'block' : 'none';
+  if(willShow) renderDepartsLegend();
+});
+['bilan-ks','bilan-cosphi','bilan-tension','bilan-regime'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', ()=>{ computeBilanTotals(); if(typeof renderDepartsLegend==='function') renderDepartsLegend(); });
+  document.getElementById(id).addEventListener('change', ()=>{ computeBilanTotals(); if(typeof renderDepartsLegend==='function') renderDepartsLegend(); });
+});
+document.getElementById('bilan-add-row').addEventListener('click', ()=>bilanAddRow());
+bilanAddRow({nom:'Éclairage', pu:800, qte:1, ku:0.9, section:1.5});
+bilanAddRow({nom:'Prises de courant', pu:3000, qte:1, ku:0.5, section:2.5});
+bilanAddRow({nom:'Climatisation', pu:2500, qte:2, ku:0.8, section:2.5});
+
+document.getElementById('bilan-export').addEventListener('click', ()=>{
+  if(!pdfLibsReady()) return;
+  const { jsPDF } = window.jspdf;
+  const fmt = getExportFormat();
+  const doc = new jsPDF({orientation:fmt.orientation, unit:'mm', format:fmt.format});
+  const pageW = doc.internal.pageSize.getWidth();
+  const projet = document.getElementById('bilan-projet').value || 'Sans titre';
+  const indice = document.getElementById('bilan-indice').value || '-';
+  const date = document.getElementById('bilan-date').value || '';
+  const auteur = document.getElementById('bilan-auteur').value || '';
+
+  doc.setFillColor(21,51,39);
+  doc.rect(0,0,pageW,16,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFont('helvetica','bold'); doc.setFontSize(13);
+  doc.text('ELAM ÉNERGIE', 8, 10);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9);
+  doc.text('Bilan de puissance', 8, 14.2);
+  doc.setFontSize(9);
+  doc.text(`Projet : ${projet}`, pageW/2+3, 8);
+  doc.text(`Indice : ${indice}    Date : ${date}    Dessiné par : ${auteur}`, pageW/2+3, 13);
+
+  const body = bilanRows.map(r=>[
+    r.nom, r.pu.toLocaleString('fr-FR'), r.qte, r.ku,
+    (r.pu*r.qte).toLocaleString('fr-FR'), (r.pu*r.qte*r.ku).toLocaleString('fr-FR')
+  ]);
+  doc.autoTable({
+    startY:22,
+    head:[['Désignation','P. unitaire (W)','Qté','Ku','P. installée (W)','P. absorbée (W)']],
+    body,
+    theme:'grid',
+    headStyles:{fillColor:[21,51,39], textColor:255, fontStyle:'bold'},
+    styles:{font:'helvetica', fontSize:9, cellPadding:2},
+    margin:{left:8,right:8}
+  });
+
+  const t = window._bilanTotals;
+  let y = doc.lastAutoTable.finalY + 8;
+  const boxW = pageW - 16;
+  doc.setDrawColor(201,124,61);
+  doc.setFillColor(246,244,236);
+  doc.roundedRect(8, y, boxW, 24, 2, 2, 'FD');
+  doc.setTextColor(21,51,39);
+  doc.setFont('helvetica','bold'); doc.setFontSize(10);
+  const cols = [
+    ['P. installée', (t.pInstalleeTotal/1000).toFixed(2)+' kW'],
+    ['P. absorbée', (t.pAbsorbeeTotal/1000).toFixed(2)+' kW'],
+    [`P. foisonnée (Ks=${t.ks})`, (t.pFoisonnee/1000).toFixed(2)+' kW'],
+    [`S apparente (cosφ=${t.cosphi})`, (t.sApparente/1000).toFixed(2)+' kVA'],
+    [`Ib (${t.regime==='tri'?'triphasé':'monophasé'}, ${t.tension}V)`, t.courant.toFixed(1)+' A']
+  ];
+  const colW = boxW/cols.length;
+  cols.forEach((c,i)=>{
+    const cx = 14 + i*colW;
+    doc.setFontSize(7.5); doc.setTextColor(90,95,85); doc.setFont('helvetica','normal');
+    doc.text(c[0], cx, y+8);
+    doc.setFontSize(12); doc.setTextColor(21,51,39); doc.setFont('helvetica','bold');
+    doc.text(c[1], cx, y+16);
+  });
+
+  // Recommandations de protection
+  y += 24 + 8;
+  if(bilanRows.length>0){
+    const ibTete = t.courant;
+    const calibreTete = pickBreaker(ibTete);
+    const parafoudreIn = ibTete > 63 ? 40 : 20;
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(21,51,39);
+    doc.text('Recommandations de protection (indicatives)', 8, y);
+    y += 4;
+    const protBody = bilanRows.map(r=>{
+      const pInstallee = r.pu*r.qte;
+      const ibDep = pInstallee/230;
+      const diff = classifyDifferential(r.nom);
+      return [r.repere||'-', r.nom, ibDep.toFixed(1), pickBreaker(ibDep)+' A', 'Type '+diff.type];
+    });
+    doc.autoTable({
+      startY:y+3,
+      head:[['Repère','Désignation','Ib départ (A)','Disjoncteur suggéré','Différentiel suggéré']],
+      body:protBody,
+      theme:'grid',
+      headStyles:{fillColor:[21,51,39], textColor:255, fontStyle:'bold'},
+      styles:{font:'helvetica', fontSize:8.5, cellPadding:2},
+      margin:{left:8,right:8}
+    });
+    let y2 = doc.lastAutoTable.finalY + 6;
+    doc.setFont('helvetica','italic'); doc.setFontSize(8); doc.setTextColor(90,95,85);
+    doc.text(`Disjoncteur de tête suggéré : ${calibreTete} A  —  Parafoudre recommandé : Type 2, In ${parafoudreIn} kA`, 8, y2);
+    doc.text('Calibres et types indicatifs — à valider par un calcul de sélectivité complet selon les normes en vigueur.', 8, y2+5);
+  }
+
+  downloadPDF(doc, `Bilan_puissance_${projet.replace(/[^a-z0-9]+/gi,'_')||'ELAM'}.pdf`);
+});
+
+/* =========================================================
+   GENERIC CANVAS DIAGRAM EDITOR (used for schéma + plan)
+========================================================= */
+function createEditor(canvas, symbolDefs, opts){
+  opts = opts || {};
+  const ctx = canvas.getContext('2d');
+  const state = {
+    elements: [],
+    wires: [],
+    dims: [],
+    nextId: 1,
+    tool: 'select',
+    selectedId: null,
+    dragging: null,
+    wireStart: null,
+    dimStart: null,
+    bgImage: null,
+    bgOpacity: 0.55,
+    bgScale: 1,
+    bgOffsetX: 0,
+    bgOffsetY: 0,
+    bgBaseW: 0,
+    bgBaseH: 0,
+    bgDragging: null,
+    bgDataURL: null,
+    symbolDefs: symbolDefs
+  };
+
+  function toCanvasCoords(evt){
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+    const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+    return { x:(clientX-rect.left)*scaleX, y:(clientY-rect.top)*scaleY };
+  }
+
+  function elementAt(x,y){
+    for(let i=state.elements.length-1;i>=0;i--){
+      const el = state.elements[i];
+      const w = el.w||60, h = el.h||60;
+      if(x>=el.x-w/2 && x<=el.x+w/2 && y>=el.y-h/2 && y<=el.y+h/2) return el;
+    }
+    return null;
+  }
+
+  function drawGrid(){
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle = GRID;
+    ctx.lineWidth = 1;
+    for(let gx=0; gx<canvas.width; gx+=24){
+      ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,canvas.height); ctx.stroke();
+    }
+    for(let gy=0; gy<canvas.height; gy+=24){
+      ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(canvas.width,gy); ctx.stroke();
+    }
+  }
+
+  function drawCartouche(){
+    const f = opts.getCartouche ? opts.getCartouche() : {};
+    const boxW = 380, boxH = 66;
+    const x0 = canvas.width - boxW - 10, y0 = canvas.height - boxH - 10;
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 1.4;
+    ctx.fillStyle = 'rgba(246,244,236,0.9)';
+    ctx.fillRect(x0,y0,boxW,boxH);
+    ctx.strokeRect(x0,y0,boxW,boxH);
+    ctx.beginPath(); ctx.moveTo(x0,y0+22); ctx.lineTo(x0+boxW,y0+22); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x0+250,y0+22); ctx.lineTo(x0+250,y0+boxH); ctx.stroke();
+    ctx.fillStyle = FOREST;
+    ctx.font = 'bold 13px "Space Grotesk", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('ELAM ÉNERGIE', x0+8, y0+15);
+    ctx.font = '10px "IBM Plex Mono", monospace';
+    ctx.fillStyle = INK;
+    ctx.fillText((f.projet||'Sans titre').slice(0,42), x0+8, y0+35);
+    ctx.fillText('Dessiné par : ' + (f.auteur||'-'), x0+8, y0+48);
+    ctx.fillText('Date : ' + (f.date||'-'), x0+8, y0+60);
+    ctx.fillText('Indice', x0+258, y0+35);
+    ctx.font = 'bold 16px "Space Grotesk", sans-serif';
+    ctx.fillText((f.indice||'A'), x0+258, y0+56);
+  }
+
+  function drawLegend(){
+    const types = [...new Set(state.elements.filter(e=>e.type!=='texte').map(e=>e.type))];
+    if(types.length===0) return;
+    const rowH = 19, headerH = 22, colWidth = 195;
+    const columns = types.length > 9 ? 2 : 1;
+    const rows = Math.ceil(types.length/columns);
+    const boxW = colWidth*columns + 18;
+    const boxH = headerH + rows*rowH + 10;
+    const x0 = 10, y0 = canvas.height - boxH - 10;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.93)';
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 1.2;
+    ctx.fillRect(x0,y0,boxW,boxH);
+    ctx.strokeRect(x0,y0,boxW,boxH);
+    ctx.beginPath(); ctx.moveTo(x0,y0+headerH); ctx.lineTo(x0+boxW,y0+headerH); ctx.stroke();
+    ctx.font = 'bold 11px "Space Grotesk", sans-serif';
+    ctx.fillStyle = FOREST; ctx.textAlign = 'left';
+    ctx.fillText('LÉGENDE', x0+10, y0+15);
+    ctx.font = '9.5px "IBM Plex Mono", monospace';
+    types.forEach((type,i)=>{
+      const col = Math.floor(i/rows);
+      const row = i%rows;
+      const iconX = x0+16+col*colWidth;
+      const iconY = y0+headerH+row*rowH+10;
+      const def = state.symbolDefs[type];
+      if(def){
+        ctx.save();
+        ctx.translate(iconX, iconY);
+        ctx.scale(0.4,0.4);
+        def.draw(ctx, {x:0,y:0,w:def.w||60,h:def.h||60,label:''});
+        ctx.restore();
+      }
+      ctx.fillStyle = INK; ctx.textAlign = 'left';
+      ctx.fillText(legendName(type), iconX+22, iconY+3);
+    });
+    ctx.restore();
+  }
+
+  function anchorTop(el){ return {x:el.x, y:el.y-(el.h||60)/2}; }
+  function anchorBottom(el){ return {x:el.x, y:el.y+(el.h||60)/2}; }
+
+  function drawTrayLine(x1,y1,x2,y2){
+    const dx=x2-x1, dy=y2-y1;
+    const len = Math.hypot(dx,dy) || 1;
+    const ux=dx/len, uy=dy/len, nx=-uy, ny=ux;
+    const off = 5;
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x1+nx*off,y1+ny*off); ctx.lineTo(x2+nx*off,y2+ny*off); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1-nx*off,y1-ny*off); ctx.lineTo(x2-nx*off,y2-ny*off); ctx.stroke();
+    const step = 16;
+    for(let d=8; d<len-4; d+=step){
+      const px=x1+ux*d, py=y1+uy*d;
+      ctx.beginPath();
+      ctx.moveTo(px+nx*off, py+ny*off);
+      ctx.lineTo(px-nx*off, py-ny*off);
+      ctx.stroke();
+    }
+  }
+
+  function drawWire(w){
+    const from = state.elements.find(e=>e.id===w.from);
+    const to = state.elements.find(e=>e.id===w.to);
+    if(!from||!to) return;
+    if(opts.trayStyle){ drawTrayLine(from.x, from.y, to.x, to.y); return; }
+    ctx.strokeStyle = w.color || FOREST; ctx.lineWidth = w.color ? 2.6 : 2;
+    ctx.beginPath();
+    if(opts.orthogonal){
+      const a = anchorBottom(from), b = anchorTop(to);
+      const midY = (a.y+b.y)/2;
+      ctx.moveTo(a.x,a.y);
+      ctx.lineTo(a.x,midY);
+      ctx.lineTo(b.x,midY);
+      ctx.lineTo(b.x,b.y);
+    } else {
+      ctx.moveTo(from.x,from.y);
+      ctx.lineTo(to.x,to.y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawDim(d){
+    ctx.strokeStyle = COPPER; ctx.fillStyle = COPPER; ctx.lineWidth = 1.4;
+    const dx = d.x2-d.x1, dy = d.y2-d.y1;
+    const len = Math.hypot(dx,dy) || 1;
+    const nx = -dy/len, ny = dx/len; // perpendicular unit vector
+    const tick = 6;
+    ctx.beginPath();
+    ctx.moveTo(d.x1-nx*tick, d.y1-ny*tick); ctx.lineTo(d.x1+nx*tick, d.y1+ny*tick);
+    ctx.moveTo(d.x2-nx*tick, d.y2-ny*tick); ctx.lineTo(d.x2+nx*tick, d.y2+ny*tick);
+    ctx.moveTo(d.x1,d.y1); ctx.lineTo(d.x2,d.y2);
+    ctx.stroke();
+    const midX=(d.x1+d.x2)/2, midY=(d.y1+d.y2)/2;
+    ctx.font = 'bold 11px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'center';
+    const label = d.label;
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(midX-tw/2-3, midY-13, tw+6, 15);
+    ctx.fillStyle = COPPER;
+    ctx.fillText(label, midX, midY-2);
+  }
+
+  function distToSegment(px,py,x1,y1,x2,y2){
+    const A=px-x1, B=py-y1, C=x2-x1, D=y2-y1;
+    const dot=A*C+B*D, lenSq=C*C+D*D;
+    let t = lenSq!==0 ? dot/lenSq : -1;
+    t = Math.max(0, Math.min(1, t));
+    const ex=x1+t*C, ey=y1+t*D;
+    return Math.hypot(px-ex, py-ey);
+  }
+
+  function render(){
+    drawGrid();
+    if(state.bgImage){
+      if(!state.bgBaseW){
+        const ratio = state.bgImage.width/state.bgImage.height;
+        if(canvas.width/canvas.height > ratio){ state.bgBaseH = canvas.height; state.bgBaseW = canvas.height*ratio; }
+        else { state.bgBaseW = canvas.width; state.bgBaseH = canvas.width/ratio; }
+      }
+      const w = state.bgBaseW*state.bgScale, h = state.bgBaseH*state.bgScale;
+      const cx = canvas.width/2 + state.bgOffsetX, cy = canvas.height/2 + state.bgOffsetY;
+      ctx.globalAlpha = state.bgOpacity;
+      ctx.drawImage(state.bgImage, cx-w/2, cy-h/2, w, h);
+      ctx.globalAlpha = 1;
+    }
+    state.wires.forEach(drawWire);
+    state.dims.forEach(drawDim);
+    state.elements.forEach(el=>{
+      ctx.save();
+      if(el.rotation){
+        ctx.translate(el.x, el.y);
+        ctx.rotate(el.rotation * Math.PI/180);
+        ctx.translate(-el.x, -el.y);
+      }
+      const def = state.symbolDefs[el.type];
+      if(def) def.draw(ctx, el);
+      ctx.restore();
+      ctx.save();
+      ctx.font = '11px "IBM Plex Mono", monospace';
+      ctx.fillStyle = INK;
+      ctx.textAlign = 'center';
+      if(el.type!=='texte') ctx.fillText(el.label, el.x, el.y + (el.h||60)/2 + 14);
+      if(el.id===state.selectedId){
+        ctx.strokeStyle = COPPER; ctx.lineWidth = 1.6; ctx.setLineDash([4,3]);
+        const w=el.w||60,h=el.h||60;
+        ctx.strokeRect(el.x-w/2-4, el.y-h/2-4, w+8, h+8);
+        ctx.setLineDash([]);
+      }
+      if(state.wireStart===el.id){
+        ctx.strokeStyle = COPPER; ctx.lineWidth = 2;
+        const w=el.w||60,h=el.h||60;
+        ctx.strokeRect(el.x-w/2-4, el.y-h/2-4, w+8, h+8);
+      }
+      ctx.restore();
+    });
+    drawCartouche();
+    if(opts.showLegend) drawLegend();
+  }
+
+  function addElement(type, x, y){
+    const def = state.symbolDefs[type];
+    const id = state.nextId++;
+    const el = {id, type, x, y, w:def.w||60, h:def.h||60, rotation:0, label: def.defaultLabel ? def.defaultLabel(id) : type};
+    if(type==='texte'){
+      const txt = prompt('Texte à afficher :', 'Repère');
+      if(txt===null) { state.nextId--; return; }
+      el.label = txt; el.w=10; el.h=10;
+    }
+    state.elements.push(el);
+    render();
+  }
+
+  canvas.addEventListener('mousedown', evt=>{
+    const {x,y} = toCanvasCoords(evt);
+    if(state.tool==='select'){
+      const el = elementAt(x,y);
+      state.selectedId = el ? el.id : null;
+      state.dragging = el ? {id:el.id, offX:x-el.x, offY:y-el.y} : null;
+      render();
+    } else if(state.tool.startsWith('place:')){
+      const type = state.tool.split(':')[1];
+      addElement(type, x, y);
+    } else if(state.tool.startsWith('wire')){
+      const wireColor = state.tool==='wire:ondule' ? '#C0392B' : null;
+      const el = elementAt(x,y);
+      if(!el) return;
+      if(state.wireStart===null){
+        state.wireStart = el.id;
+      } else if(state.wireStart!==el.id){
+        state.wires.push({id:state.nextId++, from:state.wireStart, to:el.id, color:wireColor});
+        state.wireStart = null;
+      } else {
+        state.wireStart = null;
+      }
+      render();
+    } else if(state.tool==='cote'){
+      if(!state.dimStart){
+        state.dimStart = {x,y};
+      } else {
+        const dx = x-state.dimStart.x, dy = y-state.dimStart.y;
+        const pix = Math.hypot(dx,dy);
+        const suggestion = (pix/60).toFixed(2)+' m';
+        const label = prompt('Longueur réelle de la cote :', suggestion);
+        if(label!==null && label.trim()!==''){
+          state.dims.push({id:state.nextId++, x1:state.dimStart.x, y1:state.dimStart.y, x2:x, y2:y, label:label.trim()});
+        }
+        state.dimStart = null;
+        render();
+      }
+    } else if(state.tool==='delete'){
+      const el = elementAt(x,y);
+      if(el){
+        state.elements = state.elements.filter(e=>e.id!==el.id);
+        state.wires = state.wires.filter(w=>w.from!==el.id && w.to!==el.id);
+        render();
+        return;
+      }
+      const dim = state.dims.find(d=>distToSegment(x,y,d.x1,d.y1,d.x2,d.y2)<8);
+      if(dim){
+        state.dims = state.dims.filter(d=>d.id!==dim.id);
+        render();
+      }
+    } else if(state.tool==='rotate'){
+      const el = elementAt(x,y);
+      if(el){
+        el.rotation = ((el.rotation||0) + 90) % 360;
+        render();
+      }
+    } else if(state.tool==='bg-move' && state.bgImage){
+      state.bgDragging = {startX:x, startY:y, offX:state.bgOffsetX, offY:state.bgOffsetY};
+    }
+  });
+
+  canvas.addEventListener('mousemove', evt=>{
+    const {x,y} = toCanvasCoords(evt);
+    if(state.dragging){
+      const el = state.elements.find(e=>e.id===state.dragging.id);
+      if(el){
+        el.x = Math.max(20, Math.min(canvas.width-20, x-state.dragging.offX));
+        el.y = Math.max(20, Math.min(canvas.height-90, y-state.dragging.offY));
+        render();
+      }
+    } else if(state.bgDragging){
+      state.bgOffsetX = state.bgDragging.offX + (x-state.bgDragging.startX);
+      state.bgOffsetY = state.bgDragging.offY + (y-state.bgDragging.startY);
+      render();
+    }
+  });
+  window.addEventListener('mouseup', ()=>{ state.dragging = null; state.bgDragging = null; });
+
+  canvas.addEventListener('wheel', evt=>{
+    if(state.tool==='bg-move' && state.bgImage){
+      evt.preventDefault();
+      state.bgScale = Math.max(0.2, Math.min(4, state.bgScale + (evt.deltaY<0 ? 0.1 : -0.1)));
+      render();
+    }
+  }, {passive:false});
+
+  canvas.addEventListener('dblclick', evt=>{
+    const {x,y} = toCanvasCoords(evt);
+    const el = elementAt(x,y);
+    if(el){
+      const val = prompt('Renommer :', el.label);
+      if(val!==null){ el.label = val; render(); }
+    }
+  });
+
+  render();
+  return { state, render, canvas };
+}
+
+/* ---------- Symbol libraries ---------- */
+function circle(ctx,x,y,r){ ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.stroke(); }
+
+const schemaSymbols = {
+  source:{ w:60,h:60, defaultLabel:id=>'Arrivée '+id, draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-30); ctx.lineTo(el.x, el.y-16); ctx.stroke();
+    circle(ctx, el.x, el.y, 16);
+    ctx.beginPath(); ctx.moveTo(el.x-7, el.y+3); ctx.bezierCurveTo(el.x-3,el.y-8, el.x+3,el.y+8, el.x+7,el.y-3); ctx.stroke();
+  }},
+  transfo:{ w:70,h:60, defaultLabel:id=>'T'+id, draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x-8, el.y, 14);
+    circle(ctx, el.x+8, el.y, 14);
+  }},
+  disjoncteur:{ w:40,h:60, defaultLabel:id=>'Q'+id, draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-28); ctx.lineTo(el.x, el.y-12); ctx.stroke();
+    ctx.strokeRect(el.x-9, el.y-12, 18, 24);
+    ctx.beginPath(); ctx.moveTo(el.x-6, el.y+10); ctx.lineTo(el.x+7, el.y-9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+12); ctx.lineTo(el.x, el.y+28); ctx.stroke();
+  }},
+  diff:{ w:44,h:60, defaultLabel:id=>'DDR'+id, draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-28); ctx.lineTo(el.x, el.y-12); ctx.stroke();
+    ctx.strokeRect(el.x-9, el.y-12, 18, 24);
+    ctx.beginPath(); ctx.moveTo(el.x-6, el.y+10); ctx.lineTo(el.x+7, el.y-9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+12); ctx.lineTo(el.x, el.y+28); ctx.stroke();
+    ctx.font='9px sans-serif'; ctx.fillStyle=COPPER; ctx.textAlign='left';
+    ctx.fillText('Δ', el.x+12, el.y-2);
+  }},
+  sectionneur:{ w:40,h:60, defaultLabel:id=>'S'+id, draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-28); ctx.lineTo(el.x, el.y-10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+10); ctx.lineTo(el.x, el.y+28); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-10); ctx.lineTo(el.x+13, el.y+8); ctx.stroke();
+    circle(ctx, el.x, el.y-10, 2.3); circle(ctx, el.x, el.y+10, 2.3);
+  }},
+  fusible:{ w:30,h:60, defaultLabel:id=>'F'+id, draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-28); ctx.lineTo(el.x, el.y-14); ctx.stroke();
+    ctx.strokeRect(el.x-6, el.y-14, 12, 28);
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+14); ctx.lineTo(el.x, el.y+28); ctx.stroke();
+  }},
+  tableau:{ w:70,h:50, defaultLabel:()=>'TGBT', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.4;
+    ctx.strokeRect(el.x-32, el.y-22, 64, 44);
+    ctx.beginPath(); ctx.moveTo(el.x-32, el.y-8); ctx.lineTo(el.x+32, el.y-8); ctx.stroke();
+  }},
+  compteur:{ w:50,h:50, defaultLabel:()=>'Compteur', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 18);
+    ctx.font='8px "IBM Plex Mono"'; ctx.fillStyle=FOREST; ctx.textAlign='center';
+    ctx.fillText('kWh', el.x, el.y+3);
+  }},
+  moteur:{ w:50,h:50, defaultLabel:id=>'M'+id, draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 17);
+    ctx.font='bold 13px "Space Grotesk"'; ctx.fillStyle=FOREST; ctx.textAlign='center';
+    ctx.fillText('M', el.x, el.y+5);
+  }},
+  terre:{ w:40,h:50, defaultLabel:()=>'Terre', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-20); ctx.lineTo(el.x, el.y); ctx.stroke();
+    [16,10,5].forEach((w,i)=>{
+      ctx.beginPath(); ctx.moveTo(el.x-w, el.y+i*6); ctx.lineTo(el.x+w, el.y+i*6); ctx.stroke();
+    });
+  }},
+  contacteur:{ w:44,h:60, defaultLabel:id=>'KM'+id, draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-28); ctx.lineTo(el.x, el.y-14); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-7, el.y+8); ctx.lineTo(el.x+7, el.y-12); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+10); ctx.lineTo(el.x, el.y+28); ctx.stroke();
+    circle(ctx, el.x+16, el.y-2, 9);
+  }},
+  relais_th:{ w:44,h:60, defaultLabel:id=>'F'+id+' (th)', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-28); ctx.lineTo(el.x, el.y-12); ctx.stroke();
+    ctx.strokeRect(el.x-9, el.y-12, 18, 24);
+    ctx.beginPath();
+    ctx.moveTo(el.x-6, el.y+4);
+    ctx.quadraticCurveTo(el.x-2, el.y-6, el.x+2, el.y+4);
+    ctx.quadraticCurveTo(el.x+6, el.y-6, el.x+9, el.y+2);
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+12); ctx.lineTo(el.x, el.y+28); ctx.stroke();
+  }},
+  variateur:{ w:56,h:50, defaultLabel:()=>'VFD', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.strokeRect(el.x-24, el.y-18, 48, 36);
+    ctx.beginPath();
+    ctx.moveTo(el.x-14, el.y+4);
+    for(let i=0;i<4;i++){ ctx.lineTo(el.x-14+i*7+3.5, el.y-8); ctx.lineTo(el.x-14+i*7+7, el.y+4); }
+    ctx.stroke();
+  }},
+  inverseur:{ w:50,h:60, defaultLabel:()=>'ATS', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x-16, el.y-26); ctx.lineTo(el.x-16, el.y-8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+16, el.y-26); ctx.lineTo(el.x+16, el.y-8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-16, el.y-8); ctx.lineTo(el.x, el.y+6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+16, el.y-8); ctx.lineTo(el.x, el.y+6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+6); ctx.lineTo(el.x, el.y+28); ctx.stroke();
+    circle(ctx,el.x-16,el.y-8,2); circle(ctx,el.x+16,el.y-8,2); circle(ctx,el.x,el.y+6,2);
+  }},
+  groupe_elec:{ w:56,h:56, defaultLabel:()=>'GE', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 20);
+    ctx.strokeRect(el.x-7, el.y-14, 14, 10);
+    ctx.font='bold 12px "Space Grotesk"'; ctx.fillStyle=FOREST; ctx.textAlign='center';
+    ctx.fillText('GE', el.x, el.y+10);
+  }},
+  parafoudre:{ w:40,h:60, defaultLabel:id=>'PF'+id, draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-28); ctx.lineTo(el.x, el.y-12); ctx.stroke();
+    ctx.strokeRect(el.x-9, el.y-12, 18, 20);
+    ctx.beginPath(); ctx.moveTo(el.x-5, el.y-9); ctx.lineTo(el.x+2, el.y-2); ctx.lineTo(el.x-2, el.y-2); ctx.lineTo(el.x+5, el.y+6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+8); ctx.lineTo(el.x, el.y+20); ctx.stroke();
+    [12,7,3].forEach((w,i)=>{ ctx.beginPath(); ctx.moveTo(el.x-w, el.y+20+i*4); ctx.lineTo(el.x+w, el.y+20+i*4); ctx.stroke(); });
+  }},
+  condensateur:{ w:40,h:56, defaultLabel:id=>'C'+id, draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-26); ctx.lineTo(el.x, el.y-6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-13, el.y-6); ctx.lineTo(el.x+13, el.y-6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-13, el.y+2); ctx.lineTo(el.x+13, el.y+2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+2); ctx.lineTo(el.x, el.y+26); ctx.stroke();
+  }},
+  onduleur_ups:{ w:56,h:48, defaultLabel:()=>'Onduleur UPS', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.strokeRect(el.x-24, el.y-16, 48, 32);
+    ctx.beginPath();
+    ctx.moveTo(el.x-16,el.y+4); ctx.lineTo(el.x-8,el.y-8); ctx.lineTo(el.x,el.y+8); ctx.lineTo(el.x+8,el.y-8); ctx.lineTo(el.x+16,el.y+4);
+    ctx.stroke();
+  }},
+  ampermetre:{ w:40,h:40, defaultLabel:()=>'A', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 14);
+    ctx.font='bold 12px "Space Grotesk"'; ctx.fillStyle=FOREST; ctx.textAlign='center';
+    ctx.fillText('A', el.x, el.y+4);
+  }},
+  voltmetre:{ w:40,h:40, defaultLabel:()=>'V', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 14);
+    ctx.font='bold 12px "Space Grotesk"'; ctx.fillStyle=FOREST; ctx.textAlign='center';
+    ctx.fillText('V', el.x, el.y+4);
+  }},
+  coffret:{ w:64,h:46, defaultLabel:()=>'Coffret', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.strokeRect(el.x-28, el.y-19, 56, 38);
+    ctx.beginPath(); ctx.moveTo(el.x-28,el.y); ctx.lineTo(el.x+28,el.y); ctx.stroke();
+  }},
+  baes:{ w:40,h:44, defaultLabel:()=>'BAES', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.strokeRect(el.x-16, el.y-14, 32, 22);
+    ctx.beginPath(); ctx.moveTo(el.x-8,el.y+8); ctx.lineTo(el.x,el.y+18); ctx.lineTo(el.x+8,el.y+8); ctx.closePath(); ctx.stroke();
+  }},
+  texte:{ w:10,h:10, draw:(ctx,el)=>{
+    ctx.font='12px "IBM Plex Mono"'; ctx.fillStyle=INK; ctx.textAlign='center';
+    ctx.fillText(el.label, el.x, el.y);
+  }}
+};
+
+const planSymbols = {
+  prise:{ w:40,h:40, defaultLabel:()=>'PC 16A', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 11);
+    ctx.beginPath(); ctx.moveTo(el.x-4,el.y-4); ctx.lineTo(el.x-4,el.y+4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+4,el.y-4); ctx.lineTo(el.x+4,el.y+4); ctx.stroke();
+  }},
+  prise_etanche:{ w:44,h:44, defaultLabel:()=>'PC étanche', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.strokeRect(el.x-14, el.y-14, 28,28);
+    circle(ctx, el.x, el.y, 10);
+    ctx.beginPath(); ctx.moveTo(el.x-3,el.y-3); ctx.lineTo(el.x-3,el.y+3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+3,el.y-3); ctx.lineTo(el.x+3,el.y+3); ctx.stroke();
+  }},
+  inter:{ w:36,h:36, defaultLabel:()=>'Inter', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 5);
+    ctx.beginPath(); ctx.moveTo(el.x+4,el.y-3); ctx.lineTo(el.x+16,el.y-12); ctx.stroke();
+  }},
+  va_et_vient:{ w:36,h:36, defaultLabel:()=>'Va-et-vient', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 5);
+    ctx.beginPath(); ctx.moveTo(el.x+4,el.y-3); ctx.lineTo(el.x+16,el.y-12); ctx.stroke();
+    ctx.font='8px sans-serif'; ctx.fillStyle=COPPER; ctx.fillText('2', el.x+16, el.y-14);
+  }},
+  lum_plafond:{ w:40,h:40, defaultLabel:()=>'Point lumineux', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 12);
+    ctx.beginPath(); ctx.moveTo(el.x-8,el.y-8); ctx.lineTo(el.x+8,el.y+8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+8,el.y-8); ctx.lineTo(el.x-8,el.y+8); ctx.stroke();
+  }},
+  applique:{ w:40,h:40, defaultLabel:()=>'Applique', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(el.x, el.y+4, 12, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-12,el.y+4); ctx.lineTo(el.x+12,el.y+4); ctx.stroke();
+  }},
+  tableau_elec:{ w:60,h:44, defaultLabel:()=>'Tableau', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.4;
+    ctx.strokeRect(el.x-26, el.y-18, 52, 36);
+    ctx.beginPath(); ctx.moveTo(el.x-26,el.y-18); ctx.lineTo(el.x+26,el.y+18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+26,el.y-18); ctx.lineTo(el.x-26,el.y+18); ctx.stroke();
+  }},
+  prise_rj45:{ w:40,h:40, defaultLabel:()=>'RJ45', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 11);
+    ctx.beginPath();
+    ctx.moveTo(el.x-4,el.y-4); ctx.lineTo(el.x+4,el.y-4); ctx.lineTo(el.x+4,el.y+2); ctx.lineTo(el.x-4,el.y+2); ctx.closePath(); ctx.stroke();
+  }},
+  prise_tel:{ w:40,h:40, defaultLabel:()=>'Tél', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 11);
+    ctx.font='9px "IBM Plex Mono"'; ctx.fillStyle=FOREST; ctx.textAlign='center';
+    ctx.fillText('T', el.x, el.y+3);
+  }},
+  tableau_vdi:{ w:56,h:42, defaultLabel:()=>'Coffret VDI', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.strokeRect(el.x-24, el.y-17, 48, 34);
+    for(let i=0;i<3;i++){ ctx.beginPath(); ctx.moveTo(el.x-18, el.y-9+i*8); ctx.lineTo(el.x+18, el.y-9+i*8); ctx.stroke(); }
+  }},
+  spot:{ w:26,h:26, defaultLabel:()=>'Spot', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.fillStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 7);
+    ctx.beginPath(); ctx.arc(el.x,el.y,3,0,Math.PI*2); ctx.fill();
+  }},
+  reglette:{ w:56,h:24, defaultLabel:()=>'Réglette LED', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.strokeRect(el.x-26, el.y-6, 52, 12);
+    ctx.beginPath(); ctx.moveTo(el.x-26,el.y); ctx.lineTo(el.x+26,el.y); ctx.stroke();
+  }},
+  volet_roulant:{ w:40,h:36, defaultLabel:()=>'Volet roulant', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.strokeRect(el.x-16, el.y-12, 32, 20);
+    ctx.font='9px "IBM Plex Mono"'; ctx.fillStyle=FOREST; ctx.textAlign='center';
+    ctx.fillText('VR', el.x, el.y+3);
+  }},
+  detecteur_mvt:{ w:36,h:36, defaultLabel:()=>'Détect. mvt', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 8);
+    [0,1,2].forEach(i=>{
+      ctx.beginPath(); ctx.arc(el.x, el.y, 12+i*5, -0.6, 0.6); ctx.stroke();
+    });
+  }},
+  detecteur_fumee:{ w:36,h:36, defaultLabel:()=>'Détect. fumée', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 13);
+    circle(ctx, el.x, el.y, 5);
+  }},
+  camera:{ w:40,h:34, defaultLabel:()=>'Caméra', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(el.x-14,el.y-8); ctx.lineTo(el.x+6,el.y-8); ctx.lineTo(el.x+6,el.y+8); ctx.lineTo(el.x-14,el.y+8); ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+6,el.y-4); ctx.lineTo(el.x+16,el.y-8); ctx.lineTo(el.x+16,el.y+8); ctx.lineTo(el.x+6,el.y+4); ctx.closePath(); ctx.stroke();
+  }},
+  sirene:{ w:36,h:36, defaultLabel:()=>'Sirène', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 13);
+    ctx.beginPath();
+    ctx.moveTo(el.x-6,el.y+3); ctx.lineTo(el.x-2,el.y-4); ctx.lineTo(el.x+2,el.y+3); ctx.lineTo(el.x+6,el.y-4);
+    ctx.stroke();
+  }},
+  interphone:{ w:44,h:40, defaultLabel:()=>'Interphone', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.strokeRect(el.x-14, el.y-17, 28, 34);
+    circle(ctx, el.x, el.y-8, 5);
+    ctx.beginPath(); ctx.moveTo(el.x-8,el.y+5); ctx.lineTo(el.x+8,el.y+5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-8,el.y+10); ctx.lineTo(el.x+8,el.y+10); ctx.stroke();
+  }},
+  climatiseur:{ w:56,h:32, defaultLabel:()=>'Climatiseur', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.strokeRect(el.x-26, el.y-12, 52, 24);
+    for(let i=0;i<4;i++){ ctx.beginPath(); ctx.moveTo(el.x-20+i*11, el.y-6); ctx.lineTo(el.x-20+i*11, el.y+6); ctx.stroke(); }
+  }},
+  vmc:{ w:36,h:36, defaultLabel:()=>'VMC', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 13);
+    for(let a=0;a<3;a++){
+      const ang = a*(Math.PI*2/3);
+      ctx.beginPath();
+      ctx.ellipse(el.x+Math.cos(ang)*5, el.y+Math.sin(ang)*5, 6, 3, ang, 0, Math.PI*2);
+      ctx.stroke();
+    }
+  }},
+  chauffe_eau:{ w:34,h:44, defaultLabel:()=>'Chauffe-eau', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.beginPath();
+    ctx.moveTo(el.x-12,el.y-18);
+    ctx.lineTo(el.x+12,el.y-18);
+    ctx.lineTo(el.x+12,el.y+14);
+    ctx.arc(el.x, el.y+14, 12, 0, Math.PI, false);
+    ctx.lineTo(el.x-12,el.y-18);
+    ctx.stroke();
+  }},
+  texte:{ w:10,h:10, draw:(ctx,el)=>{
+    ctx.font='12px "IBM Plex Mono"'; ctx.fillStyle=INK; ctx.textAlign='center';
+    ctx.fillText(el.label, el.x, el.y);
+  }},
+  terre: schemaSymbols.terre,
+  groupe_elec: schemaSymbols.groupe_elec,
+  arrivee_seeg_tri:{ w:56,h:56, defaultLabel:()=>'Arrivée SEEG (Tri)', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-27); ctx.lineTo(el.x, el.y-18); ctx.stroke();
+    circle(ctx, el.x, el.y, 18);
+    ctx.font='bold 9px "IBM Plex Mono"'; ctx.fillStyle=FOREST; ctx.textAlign='center';
+    ctx.fillText('SEEG', el.x, el.y-2);
+    ctx.fillText('3~', el.x, el.y+9);
+  }},
+  arrivee_seeg_mono:{ w:56,h:56, defaultLabel:()=>'Arrivée SEEG (Mono)', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-27); ctx.lineTo(el.x, el.y-18); ctx.stroke();
+    circle(ctx, el.x, el.y, 18);
+    ctx.font='bold 9px "IBM Plex Mono"'; ctx.fillStyle=FOREST; ctx.textAlign='center';
+    ctx.fillText('SEEG', el.x, el.y-2);
+    ctx.fillText('1~', el.x, el.y+9);
+  }},
+  onduleur:{ w:56,h:44, defaultLabel:()=>'Onduleur', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.strokeRect(el.x-24, el.y-15, 48, 30);
+    ctx.beginPath();
+    ctx.moveTo(el.x-16,el.y);
+    ctx.bezierCurveTo(el.x-10,el.y-11, el.x-2,el.y+11, el.x+6,el.y);
+    ctx.bezierCurveTo(el.x+10,el.y-6, el.x+14,el.y+2, el.x+16,el.y);
+    ctx.stroke();
+  }},
+  chemin_cable:{ w:64,h:28, defaultLabel:()=>'Chemin de câbles', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.strokeRect(el.x-28, el.y-9, 56, 18);
+    for(let i=0;i<6;i++){
+      ctx.beginPath();
+      ctx.moveTo(el.x-28+i*10, el.y-9);
+      ctx.lineTo(el.x-28+i*10-6, el.y+9);
+      ctx.stroke();
+    }
+  }},
+  inter_double:{ w:44,h:36, defaultLabel:()=>'Double allumage', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x-6, el.y+2, 4);
+    ctx.beginPath(); ctx.moveTo(el.x-3,el.y-1); ctx.lineTo(el.x+7,el.y-10); ctx.stroke();
+    circle(ctx, el.x+6, el.y+2, 4);
+    ctx.beginPath(); ctx.moveTo(el.x+9,el.y-1); ctx.lineTo(el.x+19,el.y-10); ctx.stroke();
+  }},
+  inter_double_vv:{ w:48,h:36, defaultLabel:()=>'Double va-et-vient', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x-6, el.y+2, 4);
+    ctx.beginPath(); ctx.moveTo(el.x-3,el.y-1); ctx.lineTo(el.x+7,el.y-10); ctx.stroke();
+    circle(ctx, el.x+6, el.y+2, 4);
+    ctx.beginPath(); ctx.moveTo(el.x+9,el.y-1); ctx.lineTo(el.x+19,el.y-10); ctx.stroke();
+    ctx.font='8px sans-serif'; ctx.fillStyle=COPPER; ctx.textAlign='center';
+    ctx.fillText('2', el.x+7, el.y-13);
+    ctx.fillText('2', el.x+19, el.y-13);
+  }},
+  hublot:{ w:36,h:36, defaultLabel:()=>'Hublot', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 13);
+    circle(ctx, el.x, el.y, 7);
+  }},
+  suspension:{ w:34,h:44, defaultLabel:()=>'Suspension', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-18); ctx.lineTo(el.x, el.y-8); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(el.x-11, el.y+6); ctx.lineTo(el.x+11, el.y+6); ctx.lineTo(el.x, el.y-8); ctx.closePath();
+    ctx.stroke();
+  }},
+  downlight_ip:{ w:34,h:34, defaultLabel:()=>'Downlight IP65', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.strokeRect(el.x-13, el.y-13, 26, 26);
+    circle(ctx, el.x, el.y, 8);
+  }},
+  projecteur:{ w:44,h:30, defaultLabel:()=>'Projecteur', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(el.x-14,el.y-9); ctx.lineTo(el.x+14,el.y-9); ctx.lineTo(el.x+9,el.y+9); ctx.lineTo(el.x-9,el.y+9); ctx.closePath();
+    ctx.stroke();
+    [ -6,0,6 ].forEach(dx=>{ ctx.beginPath(); ctx.moveTo(el.x+dx, el.y+9); ctx.lineTo(el.x+dx*1.8, el.y+18); ctx.stroke(); });
+  }},
+  lampe_ext:{ w:28,h:44, defaultLabel:()=>'Lampadaire ext.', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+20); ctx.lineTo(el.x, el.y-4); ctx.stroke();
+    circle(ctx, el.x, el.y-12, 9);
+  }},
+  prise_ondulee:{ w:40,h:40, defaultLabel:()=>'Prise ondulée', draw:(ctx,el)=>{
+    ctx.strokeStyle='#C0392B'; ctx.fillStyle='#C0392B'; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 11);
+    ctx.beginPath(); ctx.moveTo(el.x-4,el.y-4); ctx.lineTo(el.x-4,el.y+4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+4,el.y-4); ctx.lineTo(el.x+4,el.y+4); ctx.stroke();
+    ctx.beginPath(); ctx.arc(el.x, el.y, 16, 0, Math.PI*2); ctx.setLineDash([2,2]); ctx.stroke(); ctx.setLineDash([]);
+  }},
+  ruban_led:{ w:50,h:16, defaultLabel:()=>'Ruban LED', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(el.x-22,el.y); ctx.lineTo(el.x+22,el.y); ctx.stroke();
+    ctx.fillStyle=COPPER;
+    for(let i=-20;i<=20;i+=6){ ctx.beginPath(); ctx.arc(el.x+i, el.y, 1.7, 0, Math.PI*2); ctx.fill(); }
+  }}
+};
+planSymbols.detecteur_mvt_lum = {
+  w:36, h:36, defaultLabel:()=>'Détect. mvt (éclairage)',
+  draw: planSymbols.detecteur_mvt.draw
+};
+
+/* ---------- Solar symbol library (module solaire) ---------- */
+const solarSymbols = {
+  panneau_pv:{ w:64,h:44, defaultLabel:id=>'PV'+id, draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.strokeRect(el.x-28, el.y-18, 56, 36);
+    for(let i=1;i<4;i++){ ctx.beginPath(); ctx.moveTo(el.x-28+i*14, el.y-18); ctx.lineTo(el.x-28+i*14, el.y+18); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(el.x-28, el.y); ctx.lineTo(el.x+28, el.y); ctx.stroke();
+  }},
+  boite_jonction:{ w:44,h:36, defaultLabel:()=>'Boîte jonction', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.strokeRect(el.x-18, el.y-14, 36, 28);
+    ctx.beginPath(); ctx.moveTo(el.x-18,el.y-14); ctx.lineTo(el.x+18,el.y+14); ctx.stroke();
+  }},
+  parafoudre_dc:{ w:40,h:60, defaultLabel:()=>'PF DC', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-28); ctx.lineTo(el.x, el.y-12); ctx.stroke();
+    ctx.strokeRect(el.x-9, el.y-12, 18, 20);
+    ctx.beginPath(); ctx.moveTo(el.x-5, el.y-9); ctx.lineTo(el.x+2, el.y-2); ctx.lineTo(el.x-2, el.y-2); ctx.lineTo(el.x+5, el.y+6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+8); ctx.lineTo(el.x, el.y+20); ctx.stroke();
+    [12,7,3].forEach((w,i)=>{ ctx.beginPath(); ctx.moveTo(el.x-w, el.y+20+i*4); ctx.lineTo(el.x+w, el.y+20+i*4); ctx.stroke(); });
+  }},
+  disjoncteur_dc:{ w:40,h:60, defaultLabel:id=>'Q'+id+' DC', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-28); ctx.lineTo(el.x, el.y-12); ctx.stroke();
+    ctx.strokeRect(el.x-9, el.y-12, 18, 24);
+    ctx.beginPath(); ctx.moveTo(el.x-6, el.y+10); ctx.lineTo(el.x+7, el.y-9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+12); ctx.lineTo(el.x, el.y+28); ctx.stroke();
+  }},
+  regulateur:{ w:58,h:46, defaultLabel:()=>'MPPT', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.strokeRect(el.x-25, el.y-17, 50, 34);
+    ctx.beginPath();
+    ctx.moveTo(el.x-15,el.y+6); ctx.lineTo(el.x-5,el.y+6); ctx.lineTo(el.x-5,el.y-8); ctx.lineTo(el.x+5,el.y-8); ctx.lineTo(el.x+5,el.y+6); ctx.lineTo(el.x+15,el.y+6);
+    ctx.stroke();
+  }},
+  batterie:{ w:56,h:40, defaultLabel:()=>'Parc batteries', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.strokeRect(el.x-24, el.y-14, 48, 28);
+    [-12,0,12].forEach(dx=>{ ctx.beginPath(); ctx.moveTo(el.x+dx, el.y-14); ctx.lineTo(el.x+dx, el.y-19); ctx.stroke(); });
+    ctx.font='9px "IBM Plex Mono"'; ctx.fillStyle=COPPER; ctx.textAlign='center';
+    ctx.fillText('+', el.x-18, el.y+4);
+    ctx.fillText('–', el.x+18, el.y+4);
+  }},
+  onduleur_solaire:{ w:56,h:48, defaultLabel:()=>'Onduleur', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.strokeRect(el.x-24, el.y-16, 48, 32);
+    ctx.beginPath();
+    ctx.moveTo(el.x-16,el.y);
+    ctx.bezierCurveTo(el.x-10,el.y-12, el.x-2,el.y+12, el.x+6,el.y);
+    ctx.bezierCurveTo(el.x+10,el.y-6, el.x+14,el.y+2, el.x+16,el.y);
+    ctx.stroke();
+  }},
+  onduleur_hybride:{ w:60,h:48, defaultLabel:()=>'Ond. hybride', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2.2;
+    ctx.strokeRect(el.x-26, el.y-16, 52, 32);
+    ctx.beginPath();
+    ctx.moveTo(el.x-18,el.y+2);
+    ctx.bezierCurveTo(el.x-13,el.y-9, el.x-6,el.y+9, el.x-1,el.y+2);
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+4,el.y-9); ctx.lineTo(el.x+18,el.y-9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+4,el.y+2); ctx.lineTo(el.x+18,el.y+2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+4,el.y+9); ctx.lineTo(el.x+18,el.y+9); ctx.stroke();
+  }},
+  compteur_bidir:{ w:52,h:52, defaultLabel:()=>'Compteur bidir.', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    circle(ctx, el.x, el.y, 18);
+    ctx.font='8px "IBM Plex Mono"'; ctx.fillStyle=FOREST; ctx.textAlign='center';
+    ctx.fillText('kWh ⇄', el.x, el.y+3);
+  }},
+  groupe_elec: schemaSymbols.groupe_elec,
+  inverseur: schemaSymbols.inverseur,
+  tableau: schemaSymbols.tableau,
+  terre: schemaSymbols.terre,
+  texte: schemaSymbols.texte
+};
+
+/* ---------- Cable tray routing symbol library (module chemin de câbles) ---------- */
+const cheminSymbols = {
+  about:{ w:30,h:24, defaultLabel:()=>'Départ / about', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x-6, el.y-9); ctx.lineTo(el.x-6, el.y+9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-6, el.y); ctx.lineTo(el.x+14, el.y); ctx.stroke();
+  }},
+  coude_90:{ w:44,h:44, defaultLabel:()=>'Coude 90°', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.moveTo(el.x-18, el.y+7); ctx.lineTo(el.x+7, el.y+7); ctx.lineTo(el.x+7, el.y-18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-18, el.y-3); ctx.lineTo(el.x-3, el.y-3); ctx.lineTo(el.x-3, el.y-18); ctx.stroke();
+    for(let d=0; d<3; d++){
+      ctx.beginPath(); ctx.moveTo(el.x-14+d*5, el.y+7); ctx.lineTo(el.x-14+d*5+4, el.y-3); ctx.stroke();
+    }
+  }},
+  te:{ w:48,h:44, defaultLabel:()=>'Té (dérivation)', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.moveTo(el.x-20, el.y-6); ctx.lineTo(el.x+20, el.y-6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-20, el.y+4); ctx.lineTo(el.x+20, el.y+4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-6, el.y+4); ctx.lineTo(el.x-6, el.y+20); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+6, el.y+4); ctx.lineTo(el.x+6, el.y+20); ctx.stroke();
+    for(let d=-16; d<=16; d+=8){ ctx.beginPath(); ctx.moveTo(el.x+d, el.y-6); ctx.lineTo(el.x+d, el.y+4); ctx.stroke(); }
+  }},
+  croix:{ w:48,h:48, defaultLabel:()=>'Croisement', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.moveTo(el.x-20, el.y-6); ctx.lineTo(el.x+20, el.y-6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-20, el.y+6); ctx.lineTo(el.x+20, el.y+6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-6, el.y-20); ctx.lineTo(el.x-6, el.y+20); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+6, el.y-20); ctx.lineTo(el.x+6, el.y+20); ctx.stroke();
+  }},
+  reduction:{ w:44,h:30, defaultLabel:()=>'Réduction', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=1.8;
+    ctx.beginPath();
+    ctx.moveTo(el.x-20,el.y-9); ctx.lineTo(el.x+4,el.y-4); ctx.lineTo(el.x+4,el.y+4); ctx.lineTo(el.x-20,el.y+9);
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+4,el.y-4); ctx.lineTo(el.x+18,el.y-4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x+4,el.y+4); ctx.lineTo(el.x+18,el.y+4); ctx.stroke();
+  }},
+  descente:{ w:34,h:40, defaultLabel:()=>'Descente', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=1.8;
+    ctx.strokeRect(el.x-11, el.y-11, 22, 22);
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-7); ctx.lineTo(el.x, el.y+7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-5, el.y+2); ctx.lineTo(el.x, el.y+8); ctx.lineTo(el.x+5, el.y+2); ctx.stroke();
+  }},
+  montee:{ w:34,h:40, defaultLabel:()=>'Montée', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=1.8;
+    ctx.strokeRect(el.x-11, el.y-11, 22, 22);
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+7); ctx.lineTo(el.x, el.y-7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-5, el.y-2); ctx.lineTo(el.x, el.y-8); ctx.lineTo(el.x+5, el.y-2); ctx.stroke();
+  }},
+  texte: schemaSymbols.texte
+};
+
+/* =========================================================
+   SYMBOLES NORMÉS CEI 60617 — Mode « Normé »
+   © ELAM ÉNERGIE — Conformes aux normes internationales
+========================================================= */
+const symbolesNormes = {};
+
+symbolesNormes.disjoncteur = {
+  w: 44, h: 66,
+  defaultLabel: id => 'Q' + id,
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y - 32); ctx.lineTo(el.x, el.y - 18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y + 18); ctx.lineTo(el.x, el.y + 32); ctx.stroke();
+    ctx.strokeRect(el.x - 14, el.y - 18, 28, 36);
+    ctx.beginPath(); ctx.moveTo(el.x - 8, el.y + 10); ctx.lineTo(el.x + 8, el.y - 10); ctx.stroke();
+    ctx.beginPath(); ctx.arc(el.x + 16, el.y - 4, 4, 0, Math.PI * 2); ctx.stroke();
+    ctx.font = '9px "IBM Plex Mono"'; ctx.fillStyle = COPPER; ctx.textAlign = 'left';
+    ctx.fillText('Q', el.x + 14, el.y + 20);
+    ctx.restore();
+  }
+};
+symbolesNormes.diff = {
+  w: 48, h: 66,
+  defaultLabel: id => 'DDR' + id,
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y - 32); ctx.lineTo(el.x, el.y - 18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y + 18); ctx.lineTo(el.x, el.y + 32); ctx.stroke();
+    ctx.strokeRect(el.x - 15, el.y - 18, 30, 36);
+    ctx.beginPath(); ctx.moveTo(el.x - 8, el.y + 10); ctx.lineTo(el.x + 8, el.y - 10); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(el.x + 16, el.y - 10); ctx.lineTo(el.x + 24, el.y + 6); ctx.lineTo(el.x + 8, el.y + 6);
+    ctx.closePath(); ctx.stroke();
+    ctx.font = 'bold 10px "IBM Plex Mono"'; ctx.fillStyle = COPPER; ctx.textAlign = 'center';
+    ctx.fillText('Δ', el.x + 16, el.y + 5);
+    ctx.restore();
+  }
+};
+symbolesNormes.sectionneur = {
+  w: 40, h: 66,
+  defaultLabel: id => 'S' + id,
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y - 32); ctx.lineTo(el.x, el.y - 16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y + 16); ctx.lineTo(el.x, el.y + 32); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x - 12, el.y - 4); ctx.lineTo(el.x + 12, el.y - 4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x - 12, el.y + 4); ctx.lineTo(el.x + 12, el.y + 4); ctx.stroke();
+    ctx.fillStyle = FOREST;
+    ctx.beginPath(); ctx.arc(el.x, el.y - 16, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(el.x, el.y + 16, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+};
+symbolesNormes.fusible = {
+  w: 30, h: 66,
+  defaultLabel: id => 'F' + id,
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y - 32); ctx.lineTo(el.x, el.y - 16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y + 16); ctx.lineTo(el.x, el.y + 32); ctx.stroke();
+    ctx.strokeRect(el.x - 8, el.y - 16, 16, 32);
+    ctx.beginPath();
+    ctx.moveTo(el.x - 4, el.y - 12); ctx.lineTo(el.x, el.y - 8); ctx.lineTo(el.x - 4, el.y - 4);
+    ctx.lineTo(el.x, el.y); ctx.lineTo(el.x - 4, el.y + 4); ctx.lineTo(el.x, el.y + 8); ctx.lineTo(el.x - 4, el.y + 12);
+    ctx.stroke();
+    ctx.restore();
+  }
+};
+symbolesNormes.contacteur = {
+  w: 50, h: 70,
+  defaultLabel: id => 'KM' + id,
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y - 34); ctx.lineTo(el.x, el.y - 18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y + 18); ctx.lineTo(el.x, el.y + 34); ctx.stroke();
+    ctx.strokeRect(el.x - 12, el.y - 16, 24, 32);
+    ctx.beginPath();
+    ctx.moveTo(el.x - 6, el.y - 6);
+    ctx.quadraticCurveTo(el.x - 2, el.y - 14, el.x + 2, el.y - 6);
+    ctx.quadraticCurveTo(el.x + 6, el.y + 2, el.x + 8, el.y - 4);
+    ctx.stroke();
+    ctx.font = '8px "IBM Plex Mono"'; ctx.fillStyle = COPPER; ctx.textAlign = 'center';
+    ctx.fillText('KM', el.x, el.y + 18);
+    ctx.restore();
+  }
+};
+symbolesNormes.relais_th = {
+  w: 44, h: 66,
+  defaultLabel: id => 'F' + id + ' (th)',
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y - 32); ctx.lineTo(el.x, el.y - 16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y + 16); ctx.lineTo(el.x, el.y + 32); ctx.stroke();
+    ctx.strokeRect(el.x - 10, el.y - 16, 20, 32);
+    ctx.beginPath();
+    ctx.moveTo(el.x - 6, el.y + 2);
+    ctx.quadraticCurveTo(el.x - 2, el.y - 8, el.x + 2, el.y + 2);
+    ctx.quadraticCurveTo(el.x + 6, el.y - 8, el.x + 8, el.y + 1);
+    ctx.stroke();
+    ctx.restore();
+  }
+};
+symbolesNormes.moteur = {
+  w: 52, h: 52,
+  defaultLabel: id => 'M' + id,
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(el.x, el.y, 20, 0, Math.PI * 2); ctx.stroke();
+    ctx.font = 'bold 16px "Space Grotesk"'; ctx.fillStyle = FOREST; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('M', el.x, el.y - 1);
+    ctx.textBaseline = 'alphabetic';
+    ctx.beginPath(); ctx.arc(el.x, el.y, 14, -0.2, 0.2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(el.x + 15, el.y - 3); ctx.lineTo(el.x + 10, el.y - 8); ctx.lineTo(el.x + 10, el.y + 2);
+    ctx.closePath(); ctx.fillStyle = FOREST; ctx.fill();
+    ctx.restore();
+  }
+};
+symbolesNormes.inverseur = {
+  w: 56, h: 70,
+  defaultLabel: () => 'ATS',
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(el.x - 16, el.y - 34); ctx.lineTo(el.x - 16, el.y - 16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x + 16, el.y - 34); ctx.lineTo(el.x + 16, el.y - 16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y + 18); ctx.lineTo(el.x, el.y + 34); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x - 16, el.y - 16); ctx.lineTo(el.x - 4, el.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x + 16, el.y - 16); ctx.lineTo(el.x + 4, el.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y); ctx.lineTo(el.x, el.y + 18); ctx.stroke();
+    ctx.fillStyle = FOREST;
+    ctx.beginPath(); ctx.arc(el.x - 16, el.y - 16, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(el.x + 16, el.y - 16, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(el.x, el.y, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+};
+symbolesNormes.parafoudre = {
+  w: 44, h: 70,
+  defaultLabel: id => 'PF' + id,
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y - 34); ctx.lineTo(el.x, el.y - 18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y + 18); ctx.lineTo(el.x, el.y + 34); ctx.stroke();
+    ctx.strokeRect(el.x - 12, el.y - 18, 24, 36);
+    ctx.beginPath();
+    ctx.moveTo(el.x - 4, el.y - 14); ctx.lineTo(el.x, el.y - 10); ctx.lineTo(el.x - 4, el.y - 6);
+    ctx.lineTo(el.x, el.y - 2); ctx.lineTo(el.x - 4, el.y + 2); ctx.lineTo(el.x, el.y + 6); ctx.lineTo(el.x - 4, el.y + 10);
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x + 12, el.y); ctx.lineTo(el.x + 20, el.y); ctx.lineTo(el.x + 20, el.y + 22); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x + 16, el.y + 18); ctx.lineTo(el.x + 20, el.y + 22); ctx.lineTo(el.x + 24, el.y + 18); ctx.stroke();
+    ctx.restore();
+  }
+};
+symbolesNormes.condensateur = {
+  w: 40, h: 56,
+  defaultLabel: id => 'C' + id,
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y - 26); ctx.lineTo(el.x, el.y - 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y + 8); ctx.lineTo(el.x, el.y + 26); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x - 14, el.y - 8); ctx.lineTo(el.x + 14, el.y - 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x - 14, el.y + 8); ctx.lineTo(el.x + 14, el.y + 8); ctx.stroke();
+    ctx.restore();
+  }
+};
+symbolesNormes.terre = {
+  w: 44, h: 52,
+  defaultLabel: () => 'Terre',
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y - 24); ctx.lineTo(el.x, el.y); ctx.stroke();
+    [18, 12, 6].forEach((w, i) => {
+      ctx.beginPath(); ctx.moveTo(el.x - w, el.y + i * 6); ctx.lineTo(el.x + w, el.y + i * 6); ctx.stroke();
+    });
+    ctx.restore();
+  }
+};
+symbolesNormes.variateur = {
+  w: 56, h: 50,
+  defaultLabel: () => 'VFD',
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.2;
+    ctx.strokeRect(el.x - 24, el.y - 18, 48, 36);
+    ctx.beginPath();
+    ctx.moveTo(el.x - 14, el.y + 6);
+    for (let i = 0; i < 4; i++) {
+      ctx.lineTo(el.x - 14 + i * 7 + 3.5, el.y - 8);
+      ctx.lineTo(el.x - 14 + i * 7 + 7, el.y + 6);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+};
+symbolesNormes.prise = {
+  w: 40, h: 40,
+  defaultLabel: () => 'PC 16A',
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(el.x, el.y, 11, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x - 4, el.y - 4); ctx.lineTo(el.x - 4, el.y + 4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x + 4, el.y - 4); ctx.lineTo(el.x + 4, el.y + 4); ctx.stroke();
+    ctx.restore();
+  }
+};
+symbolesNormes.inter = {
+  w: 36, h: 36,
+  defaultLabel: () => 'Inter',
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.fillStyle = FOREST; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(el.x, el.y, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(el.x + 4, el.y - 3); ctx.lineTo(el.x + 16, el.y - 12); ctx.stroke();
+    ctx.restore();
+  }
+};
+symbolesNormes.lum_plafond = {
+  w: 40, h: 40,
+  defaultLabel: () => 'Point lumineux',
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(el.x, el.y, 12, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x - 8, el.y - 8); ctx.lineTo(el.x + 8, el.y + 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x + 8, el.y - 8); ctx.lineTo(el.x - 8, el.y + 8); ctx.stroke();
+    ctx.restore();
+  }
+};
+symbolesNormes.tableau_elec = {
+  w: 60, h: 44,
+  defaultLabel: () => 'Tableau',
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.4;
+    ctx.strokeRect(el.x - 26, el.y - 18, 52, 36);
+    ctx.beginPath(); ctx.moveTo(el.x - 26, el.y - 18); ctx.lineTo(el.x + 26, el.y + 18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x + 26, el.y - 18); ctx.lineTo(el.x - 26, el.y + 18); ctx.stroke();
+    ctx.restore();
+  }
+};
+symbolesNormes.panneau_pv = {
+  w: 64, h: 44,
+  defaultLabel: id => 'PV' + id,
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.2;
+    ctx.strokeRect(el.x - 28, el.y - 18, 56, 36);
+    for (let i = 1; i < 4; i++) {
+      ctx.beginPath(); ctx.moveTo(el.x - 28 + i * 14, el.y - 18); ctx.lineTo(el.x - 28 + i * 14, el.y + 18); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(el.x - 28, el.y); ctx.lineTo(el.x + 28, el.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x + 32, el.y - 8); ctx.lineTo(el.x + 40, el.y); ctx.lineTo(el.x + 32, el.y + 8); ctx.stroke();
+    ctx.restore();
+  }
+};
+symbolesNormes.batterie = {
+  w: 56, h: 40,
+  defaultLabel: () => 'Parc batteries',
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.2;
+    ctx.strokeRect(el.x - 24, el.y - 14, 48, 28);
+    [-12, 0, 12].forEach(dx => {
+      ctx.beginPath(); ctx.moveTo(el.x + dx, el.y - 14); ctx.lineTo(el.x + dx, el.y - 19); ctx.stroke();
+    });
+    ctx.font = '10px "IBM Plex Mono"'; ctx.fillStyle = COPPER; ctx.textAlign = 'center';
+    ctx.fillText('+', el.x - 18, el.y + 4);
+    ctx.fillText('–', el.x + 18, el.y + 4);
+    ctx.restore();
+  }
+};
+symbolesNormes.onduleur_solaire = {
+  w: 56, h: 48,
+  defaultLabel: () => 'Onduleur',
+  draw: (ctx, el) => {
+    ctx.save();
+    ctx.strokeStyle = FOREST; ctx.lineWidth = 2.2;
+    ctx.strokeRect(el.x - 24, el.y - 16, 48, 32);
+    ctx.beginPath();
+    ctx.moveTo(el.x - 16, el.y);
+    ctx.bezierCurveTo(el.x - 10, el.y - 12, el.x - 2, el.y + 12, el.x + 6, el.y);
+    ctx.bezierCurveTo(el.x + 10, el.y - 6, el.x + 14, el.y + 2, el.x + 16, el.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+};
+
+let modeNorme = false;
+function getSymbolsForMode(baseSymbols){
+  return modeNorme ? { ...baseSymbols, ...symbolesNormes } : baseSymbols;
+}
+
+/* ---------- Noms lisibles pour la légende automatique ---------- */
+const SYMBOL_LEGEND_NAMES = {
+  source:'Arrivée réseau', transfo:'Transformateur', disjoncteur:'Disjoncteur', diff:'Disjoncteur différentiel',
+  sectionneur:'Sectionneur', fusible:'Fusible', tableau:'Tableau électrique', compteur:"Compteur d'énergie",
+  moteur:'Départ moteur', terre:'Mise à la terre', contacteur:'Contacteur', relais_th:'Relais thermique',
+  variateur:'Variateur de vitesse', inverseur:'Inverseur de source (ATS)', groupe_elec:'Groupe électrogène',
+  parafoudre:'Parafoudre', condensateur:'Condensateur', onduleur_ups:'Onduleur / UPS', ampermetre:'Ampèremètre',
+  voltmetre:'Voltmètre', coffret:'Coffret de coupure', baes:'Éclairage de sécurité (BAES)',
+  prise:'Prise de courant 16A', prise_etanche:'Prise étanche', inter:'Interrupteur simple', va_et_vient:'Va-et-vient',
+  inter_double:'Interrupteur double allumage', inter_double_vv:'Double allumage va-et-vient',
+  lum_plafond:'Point lumineux plafond', applique:'Applique murale', hublot:'Hublot', suspension:'Suspension',
+  downlight_ip:'Downlight étanche', projecteur:'Projecteur', lampe_ext:'Lampadaire extérieur',
+  spot:'Spot encastré', reglette:'Réglette LED', ruban_led:'Ruban LED', volet_roulant:'Volet roulant',
+  tableau_elec:'Tableau électrique', tableau_vdi:'Coffret VDI', prise_rj45:'Prise réseau RJ45',
+  prise_tel:'Prise téléphone', prise_ondulee:'Prise ondulée (réseau secouru)',
+  detecteur_mvt:'Détecteur de mouvement (alarme)', detecteur_mvt_lum:'Détecteur de mouvement (éclairage)',
+  detecteur_fumee:'Détecteur de fumée', camera:'Caméra de surveillance', sirene:'Sirène / alarme',
+  interphone:'Interphone', climatiseur:'Climatiseur', vmc:'VMC / ventilateur', chauffe_eau:'Chauffe-eau',
+  arrivee_seeg_tri:'Arrivée SEEG triphasée', arrivee_seeg_mono:'Arrivée SEEG monophasée',
+  onduleur:'Onduleur', chemin_cable:'Chemin de câbles',
+  panneau_pv:'Panneau photovoltaïque', boite_jonction:'Boîte de jonction', parafoudre_dc:'Parafoudre DC',
+  disjoncteur_dc:'Disjoncteur DC', regulateur:'Régulateur MPPT', batterie:'Parc de batteries',
+  onduleur_solaire:'Onduleur solaire', onduleur_hybride:'Onduleur hybride', compteur_bidir:'Compteur bidirectionnel',
+  about:'Départ / about', coude_90:'Coude 90°', te:'Té (dérivation)', croix:'Croisement (4 voies)',
+  reduction:'Réduction de largeur', descente:'Descente (traversée)', montee:'Montée (traversée)'
+};
+function legendName(type){ return SYMBOL_LEGEND_NAMES[type] || type; }
+
+/* ---------- Instantiate editors ---------- */
+const schemaEditor = createEditor(document.getElementById('schema-canvas'), schemaSymbols, {
+  orthogonal:true,
+  showLegend:true,
+  getCartouche:()=>({
+    projet: document.getElementById('schema-projet').value,
+    indice: document.getElementById('schema-indice').value,
+    date: document.getElementById('schema-date').value,
+    auteur: document.getElementById('schema-auteur').value
+  })
+});
+const planEditor = createEditor(document.getElementById('plan-canvas'), planSymbols, {
+  orthogonal:false,
+  showLegend:true,
+  getCartouche:()=>({
+    projet: document.getElementById('plan-projet').value,
+    indice: document.getElementById('plan-indice').value,
+    date: document.getElementById('plan-date').value,
+    auteur: document.getElementById('plan-auteur').value
+  })
+});
+const solarEditor = createEditor(document.getElementById('solaire-canvas'), solarSymbols, {
+  orthogonal:true,
+  showLegend:true,
+  getCartouche:()=>({
+    projet: document.getElementById('solaire-projet').value,
+    indice: document.getElementById('solaire-indice').value,
+    date: document.getElementById('solaire-date').value,
+    auteur: document.getElementById('solaire-auteur').value
+  })
+});
+const cheminEditor = createEditor(document.getElementById('chemin-canvas'), cheminSymbols, {
+  orthogonal:false,
+  trayStyle:true,
+  showLegend:true,
+  getCartouche:()=>({
+    projet: document.getElementById('chemin-projet').value,
+    indice: document.getElementById('chemin-indice').value,
+    date: document.getElementById('chemin-date').value,
+    auteur: document.getElementById('chemin-auteur').value
+  })
+});
+
+const editorsByBoard = { schema: schemaEditor, plan: planEditor, solaire: solarEditor, chemin: cheminEditor };
+
+/* ---------- Bascule Mode normé CEI 60617 / Mode simplifié ---------- */
+document.getElementById('toggle-norme').addEventListener('change', function(){
+  modeNorme = this.checked;
+  const label = document.getElementById('toggle-label');
+  const slider = document.getElementById('toggle-slider');
+  const knob = document.getElementById('toggle-knob');
+  if(modeNorme){
+    label.textContent = 'Mode normé CEI';
+    slider.style.background = '#C97C3D';
+    knob.style.transform = 'translateX(20px)';
+  } else {
+    label.textContent = 'Mode simplifié';
+    slider.style.background = '#5B6259';
+    knob.style.transform = 'translateX(0)';
+  }
+  schemaEditor.state.symbolDefs = getSymbolsForMode(schemaSymbols);
+  planEditor.state.symbolDefs = getSymbolsForMode(planSymbols);
+  solarEditor.state.symbolDefs = getSymbolsForMode(solarSymbols);
+  cheminEditor.state.symbolDefs = getSymbolsForMode(cheminSymbols);
+  schemaEditor.render();
+  planEditor.render();
+  solarEditor.render();
+  cheminEditor.render();
+});
+
+/* ---------- Format d'export PDF sélectionnable (A4/A3, Portrait/Paysage) ---------- */
+function getExportFormat(){
+  const val = document.getElementById('export-format').value; // ex: 'A4-L'
+  const [fmt, orient] = val.split('-');
+  return {
+    format: fmt.toLowerCase(),
+    orientation: orient === 'P' ? 'portrait' : 'landscape'
+  };
+}
+
+['schema-projet','schema-indice','schema-date','schema-auteur'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', schemaEditor.render);
+});
+['plan-projet','plan-indice','plan-date','plan-auteur'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', planEditor.render);
+});
+['solaire-projet','solaire-indice','solaire-date','solaire-auteur'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', solarEditor.render);
+});
+['chemin-projet','chemin-indice','chemin-date','chemin-auteur'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', cheminEditor.render);
+});
+
+/* ---------- Tool buttons ---------- */
+document.querySelectorAll('.tool-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const board = btn.dataset.board;
+    const editor = editorsByBoard[board];
+    editor.state.tool = btn.dataset.tool;
+    editor.state.wireStart = null;
+    editor.state.dimStart = null;
+    document.querySelectorAll(`.tool-btn[data-board="${board}"]`).forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    editor.render();
+  });
+});
+
+/* ---------- Clear buttons ---------- */
+document.getElementById('schema-clear').addEventListener('click', ()=>{
+  if(confirm('Effacer tout le schéma ?')){
+    schemaEditor.state.elements = []; schemaEditor.state.wires = []; schemaEditor.state.dims = []; schemaEditor.render();
+  }
+});
+document.getElementById('plan-clear').addEventListener('click', ()=>{
+  if(confirm('Effacer tout le plan ?')){
+    planEditor.state.elements = []; planEditor.state.wires = []; planEditor.state.dims = [];
+    planEditor.state.bgImage = null; planEditor.state.bgDataURL = null; planEditor.state.bgBaseW = 0; planEditor.state.bgBaseH = 0;
+    document.getElementById('plan-bg-filename').textContent = '';
+    planEditor.render();
+  }
+});
+document.getElementById('solaire-clear').addEventListener('click', ()=>{
+  if(confirm('Effacer tout le schéma solaire ?')){
+    solarEditor.state.elements = []; solarEditor.state.wires = []; solarEditor.state.dims = []; solarEditor.render();
+  }
+});
+document.getElementById('chemin-clear').addEventListener('click', ()=>{
+  if(confirm('Effacer tout le parcours de chemin de câbles ?')){
+    cheminEditor.state.elements = []; cheminEditor.state.wires = []; cheminEditor.state.dims = [];
+    cheminEditor.state.bgImage = null; cheminEditor.state.bgDataURL = null; cheminEditor.state.bgBaseW = 0; cheminEditor.state.bgBaseH = 0;
+    document.getElementById('chemin-bg-filename').textContent = '';
+    cheminEditor.render();
+  }
+});
+
+/* ---------- Fond de plan avancé (import, opacité, déplacer, zoomer) ---------- */
+function setupBackgroundControls(editor, prefix){
+  document.getElementById(prefix+'-bg-input').addEventListener('change', e=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ev=>{
+      const dataURL = ev.target.result;
+      const img = new Image();
+      img.onload = ()=>{
+        editor.state.bgImage = img;
+        editor.state.bgDataURL = dataURL;
+        editor.state.bgBaseW = 0; editor.state.bgBaseH = 0;
+        editor.state.bgScale = 1; editor.state.bgOffsetX = 0; editor.state.bgOffsetY = 0;
+        document.getElementById(prefix+'-bg-filename').textContent = '📎 ' + file.name;
+        editor.render();
+      };
+      img.src = dataURL;
+    };
+    reader.readAsDataURL(file);
+  });
+  document.getElementById(prefix+'-bg-opacity').addEventListener('input', e=>{
+    editor.state.bgOpacity = Number(e.target.value)/100;
+    editor.render();
+  });
+  document.getElementById(prefix+'-bg-zoom-in').addEventListener('click', ()=>{
+    editor.state.bgScale = Math.min(4, editor.state.bgScale + 0.1);
+    editor.render();
+  });
+  document.getElementById(prefix+'-bg-zoom-out').addEventListener('click', ()=>{
+    editor.state.bgScale = Math.max(0.2, editor.state.bgScale - 0.1);
+    editor.render();
+  });
+  document.getElementById(prefix+'-bg-reset').addEventListener('click', ()=>{
+    editor.state.bgScale = 1; editor.state.bgOffsetX = 0; editor.state.bgOffsetY = 0;
+    editor.render();
+  });
+  document.getElementById(prefix+'-bg-remove').addEventListener('click', ()=>{
+    editor.state.bgImage = null; editor.state.bgDataURL = null; editor.state.bgBaseW = 0; editor.state.bgBaseH = 0;
+    document.getElementById(prefix+'-bg-filename').textContent = '';
+    editor.render();
+  });
+}
+setupBackgroundControls(planEditor, 'plan');
+setupBackgroundControls(cheminEditor, 'chemin');
+
+/* ---------- MODULE SOLAIRE : dimensionnement ---------- */
+function computeSolarTotals(){
+  const conso = Number(document.getElementById('sol-conso').value)||0;
+  const irr = Number(document.getElementById('sol-irradiation').value)||4.5;
+  const autonomie = Number(document.getElementById('sol-autonomie').value)||1;
+  const battType = document.getElementById('sol-batterie-type').value;
+  const dod = battType==='lithium' ? 0.9 : 0.5;
+  const uBatt = Number(document.getElementById('sol-tension-batt').value)||48;
+  const wcPanneau = Number(document.getElementById('sol-panneau-wc').value)||550;
+  const kwhBatt = Number(document.getElementById('sol-batt-kwh').value)||5.12;
+  const rendement = Number(document.getElementById('sol-rendement').value)||0.8;
+
+  const puissanceCreteKwc = rendement>0 ? conso/(irr*rendement) : 0;
+  const nbPanneaux = Math.ceil((puissanceCreteKwc*1000)/wcPanneau);
+  const capaciteUtileKwh = conso*autonomie;
+  const capaciteBrute = dod>0 ? capaciteUtileKwh/dod : 0;
+  const nbBatteries = Math.ceil(capaciteBrute/kwhBatt);
+  const puissanceOnduleurKva = (conso/8)/0.9; // estimation simple de la pointe (~1/8 de la conso/jour), cos phi 0.9
+  const courantChargeA = uBatt>0 ? (puissanceCreteKwc*1000)/uBatt : 0;
+
+  const totals = {puissanceCreteKwc, nbPanneaux, wcPanneau, capaciteUtileKwh, capaciteBrute, nbBatteries, kwhBatt, puissanceOnduleurKva, courantChargeA, uBatt};
+  window._solarTotals = totals;
+
+  document.getElementById('solaire-totals').innerHTML = `
+    <div class="total-card"><div class="lbl">Puissance crête PV</div><div class="val">${puissanceCreteKwc.toFixed(2)} <span>kWc</span></div></div>
+    <div class="total-card"><div class="lbl">Nombre de panneaux (${wcPanneau} Wc)</div><div class="val">${nbPanneaux} <span>unités</span></div></div>
+    <div class="total-card"><div class="lbl">Capacité batterie utile</div><div class="val">${capaciteUtileKwh.toFixed(2)} <span>kWh</span></div></div>
+    <div class="total-card"><div class="lbl">Nombre de batteries (${kwhBatt} kWh)</div><div class="val">${nbBatteries} <span>unités</span></div></div>
+    <div class="total-card"><div class="lbl">Onduleur estimé</div><div class="val">${puissanceOnduleurKva.toFixed(1)} <span>kVA</span></div></div>
+    <div class="total-card"><div class="lbl">Courant champ PV (${uBatt} V)</div><div class="val">${courantChargeA.toFixed(1)} <span>A</span></div></div>
+  `;
+}
+['sol-conso','sol-irradiation','sol-autonomie','sol-batterie-type','sol-tension-batt','sol-panneau-wc','sol-batt-kwh','sol-rendement'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', computeSolarTotals);
+  document.getElementById(id).addEventListener('change', computeSolarTotals);
+});
+computeSolarTotals();
+
+document.getElementById('solaire-export-calc').addEventListener('click', ()=>{
+  if(!pdfLibsReady()) return;
+  const { jsPDF } = window.jspdf;
+  const fmt = getExportFormat();
+  const doc = new jsPDF({orientation:fmt.orientation, unit:'mm', format:fmt.format});
+  const pageW = doc.internal.pageSize.getWidth();
+  const projet = document.getElementById('solaire-calc-projet').value || 'Sans titre';
+  const indice = document.getElementById('solaire-calc-indice').value || '-';
+  const date = document.getElementById('solaire-calc-date').value || '';
+  const auteur = document.getElementById('solaire-calc-auteur').value || '';
+
+  doc.setFillColor(21,51,39);
+  doc.rect(0,0,pageW,16,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFont('helvetica','bold'); doc.setFontSize(13);
+  doc.text('ELAM ÉNERGIE', 8, 10);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9);
+  doc.text('Dimensionnement solaire', 8, 14.2);
+  doc.setFontSize(9);
+  doc.text(`Projet : ${projet}`, pageW/2+3, 8);
+  doc.text(`Indice : ${indice}    Date : ${date}    Dessiné par : ${auteur}`, pageW/2+3, 13);
+
+  const t = window._solarTotals;
+  const body = [
+    ['Consommation journalière', document.getElementById('sol-conso').value+' kWh/j'],
+    ['Irradiation solaire', document.getElementById('sol-irradiation').value+' kWh/m²/j'],
+    ['Autonomie souhaitée', document.getElementById('sol-autonomie').value+' j'],
+    ['Rendement système', document.getElementById('sol-rendement').value],
+    ['Puissance crête PV nécessaire', t.puissanceCreteKwc.toFixed(2)+' kWc'],
+    ['Nombre de panneaux', t.nbPanneaux+' × '+t.wcPanneau+' Wc'],
+    ['Capacité batterie utile', t.capaciteUtileKwh.toFixed(2)+' kWh'],
+    ['Capacité batterie brute (avant DoD)', t.capaciteBrute.toFixed(2)+' kWh'],
+    ['Nombre de batteries', t.nbBatteries+' × '+t.kwhBatt+' kWh'],
+    ['Onduleur estimé', t.puissanceOnduleurKva.toFixed(1)+' kVA'],
+    ['Courant champ PV', t.courantChargeA.toFixed(1)+' A à '+t.uBatt+' V']
+  ];
+  doc.autoTable({
+    startY:22,
+    head:[['Paramètre','Valeur']],
+    body,
+    theme:'grid',
+    headStyles:{fillColor:[21,51,39], textColor:255, fontStyle:'bold'},
+    styles:{font:'helvetica', fontSize:9.5, cellPadding:2.5},
+    margin:{left:8,right:8},
+    columnStyles:{0:{cellWidth:120}}
+  });
+  downloadPDF(doc, `Dimensionnement_solaire_${projet.replace(/[^a-z0-9]+/gi,'_')||'ELAM'}.pdf`);
+});
+
+/* ---------- PDF export for canvas boards ---------- */
+function exportBoardToPDF(editor, filenamePrefix, projetFieldId, extraTableFn){
+  if(!pdfLibsReady()) return;
+  const { jsPDF } = window.jspdf;
+  const fmt = getExportFormat();
+  const doc = new jsPDF({orientation:fmt.orientation, unit:'mm', format:fmt.format});
+  const imgData = editor.canvas.toDataURL('image/png', 1.0);
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const margin = 6;
+  const availW = pageW - margin*2;
+  const availH = pageH - margin*2;
+  const ratio = editor.canvas.width / editor.canvas.height;
+  let w = availW, h = w/ratio;
+  if(h>availH){ h=availH; w=h*ratio; }
+  const x = (pageW-w)/2, y = (pageH-h)/2;
+  doc.addImage(imgData, 'PNG', x, y, w, h);
+  if(typeof extraTableFn === 'function') extraTableFn(doc, fmt);
+  const projet = document.getElementById(projetFieldId).value || 'ELAM';
+  downloadPDF(doc, `${filenamePrefix}_${projet.replace(/[^a-z0-9]+/gi,'_')}.pdf`);
+}
+document.getElementById('schema-export').addEventListener('click', ()=>{
+  exportBoardToPDF(schemaEditor, 'Schema_unifilaire', 'schema-projet', (doc, fmt)=>{
+    if(bilanRows.length===0) return;
+    doc.addPage(fmt.format, fmt.orientation);
+    const pageW = doc.internal.pageSize.getWidth();
+    doc.setFillColor(21,51,39);
+    doc.rect(0,0,pageW,16,'F');
+    doc.setTextColor(255,255,255);
+    doc.setFont('helvetica','bold'); doc.setFontSize(13);
+    doc.text('ELAM ÉNERGIE', 8, 10);
+    doc.setFont('helvetica','normal'); doc.setFontSize(9);
+    doc.text('Légende des départs (synchronisée avec le bilan de puissance)', 8, 14.2);
+    const body = bilanRows.map(r=>[
+      r.repere||'-', r.nom, (r.pu*r.qte).toLocaleString('fr-FR'), (r.section!==undefined?r.section:2.5)
+    ]);
+    doc.autoTable({
+      startY:22,
+      head:[['Repère départ','Désignation','P. installée (W)','Section câble (mm²)']],
+      body,
+      theme:'grid',
+      headStyles:{fillColor:[21,51,39], textColor:255, fontStyle:'bold'},
+      styles:{font:'helvetica', fontSize:9.5, cellPadding:2.5},
+      margin:{left:8,right:8}
+    });
+  });
+});
+document.getElementById('plan-export').addEventListener('click', ()=>{
+  exportBoardToPDF(planEditor, 'Plan_electrique', 'plan-projet');
+});
+document.getElementById('solaire-export').addEventListener('click', ()=>{
+  exportBoardToPDF(solarEditor, 'Schema_solaire', 'solaire-projet');
+});
+document.getElementById('chemin-export').addEventListener('click', ()=>{
+  exportBoardToPDF(cheminEditor, 'Chemin_de_cables', 'chemin-projet');
+});
+
+/* =========================================================
+   EXPORT DXF — Format AutoCAD (R12 compatible)
+   © ELAM ÉNERGIE — Pour les bureaux d'études et architectes
+   Note : représentation vectorielle simplifiée (lignes/textes),
+   pas une reproduction exacte des symboles CEI — suffisant pour
+   servir de fond de calque à retravailler dans un logiciel CAO.
+========================================================= */
+function getSymbolPointsDXF(type){
+  const points = [];
+  switch(type){
+    case 'disjoncteur': case 'disjoncteur_dc':
+      points.push({x1:-10,y1:-20,x2:-10,y2:20});
+      points.push({x1:10,y1:-20,x2:10,y2:20});
+      points.push({x1:-10,y1:-20,x2:10,y2:20});
+      points.push({x1:-10,y1:20,x2:10,y2:-20});
+      break;
+    case 'diff':
+      points.push({x1:-12,y1:-20,x2:-12,y2:20});
+      points.push({x1:12,y1:-20,x2:12,y2:20});
+      points.push({x1:-12,y1:-20,x2:12,y2:20});
+      points.push({x1:-12,y1:20,x2:12,y2:-20});
+      points.push({x1:14,y1:-8,x2:22,y2:8});
+      points.push({x1:22,y1:8,x2:6,y2:8});
+      points.push({x1:6,y1:8,x2:14,y2:-8});
+      break;
+    case 'sectionneur':
+      points.push({x1:0,y1:-25,x2:0,y2:-15});
+      points.push({x1:0,y1:15,x2:0,y2:25});
+      points.push({x1:-15,y1:0,x2:15,y2:0});
+      break;
+    case 'fusible':
+      points.push({x1:0,y1:-25,x2:0,y2:-15});
+      points.push({x1:0,y1:15,x2:0,y2:25});
+      points.push({x1:-8,y1:-15,x2:8,y2:-15});
+      points.push({x1:-8,y1:15,x2:8,y2:15});
+      points.push({x1:-8,y1:-15,x2:0,y2:-5});
+      points.push({x1:0,y1:-5,x2:-8,y2:5});
+      points.push({x1:-8,y1:5,x2:0,y2:15});
+      break;
+    case 'moteur':
+      for(let i=0;i<36;i++){
+        const a1=(i/36)*Math.PI*2, a2=((i+1)/36)*Math.PI*2;
+        points.push({x1:20*Math.cos(a1),y1:20*Math.sin(a1),x2:20*Math.cos(a2),y2:20*Math.sin(a2)});
+      }
+      break;
+    case 'terre':
+      points.push({x1:0,y1:-20,x2:0,y2:0});
+      points.push({x1:-15,y1:0,x2:15,y2:0});
+      points.push({x1:-10,y1:5,x2:10,y2:5});
+      points.push({x1:-5,y1:10,x2:5,y2:10});
+      break;
+    case 'parafoudre': case 'parafoudre_dc':
+      points.push({x1:0,y1:-25,x2:0,y2:-15});
+      points.push({x1:0,y1:15,x2:0,y2:25});
+      points.push({x1:-10,y1:-15,x2:10,y2:-15});
+      points.push({x1:-10,y1:15,x2:10,y2:15});
+      points.push({x1:-5,y1:-10,x2:0,y2:-5});
+      points.push({x1:0,y1:-5,x2:-5,y2:0});
+      points.push({x1:-5,y1:0,x2:0,y2:5});
+      points.push({x1:0,y1:5,x2:-5,y2:10});
+      points.push({x1:12,y1:0,x2:20,y2:0});
+      points.push({x1:20,y1:0,x2:20,y2:20});
+      break;
+    case 'contacteur':
+      points.push({x1:0,y1:-25,x2:0,y2:-15});
+      points.push({x1:0,y1:15,x2:0,y2:25});
+      points.push({x1:-12,y1:-15,x2:12,y2:-15});
+      points.push({x1:-12,y1:15,x2:12,y2:15});
+      for(let i=1;i<10;i++){
+        const t=i/9, prevT=(i-1)/9;
+        const x=-8+t*16, y=-5+Math.sin(t*Math.PI*4)*5;
+        const px=-8+prevT*16, py=-5+Math.sin(prevT*Math.PI*4)*5;
+        points.push({x1:px,y1:py,x2:x,y2:y});
+      }
+      break;
+    case 'prise': case 'prise_etanche': case 'prise_ondulee': case 'prise_rj45': case 'prise_tel':
+      for(let i=0;i<36;i++){
+        const a1=(i/36)*Math.PI*2, a2=((i+1)/36)*Math.PI*2;
+        points.push({x1:12*Math.cos(a1),y1:12*Math.sin(a1),x2:12*Math.cos(a2),y2:12*Math.sin(a2)});
+      }
+      points.push({x1:-4,y1:-6,x2:-4,y2:0});
+      points.push({x1:4,y1:-6,x2:4,y2:0});
+      break;
+    case 'inter': case 'va_et_vient': case 'inter_double': case 'inter_double_vv':
+      points.push({x1:0,y1:-8,x2:0,y2:8});
+      points.push({x1:0,y1:8,x2:15,y2:0});
+      points.push({x1:15,y1:0,x2:0,y2:-8});
+      break;
+    case 'lum_plafond': case 'spot': case 'hublot': case 'downlight_ip':
+      for(let i=0;i<36;i++){
+        const a1=(i/36)*Math.PI*2, a2=((i+1)/36)*Math.PI*2;
+        points.push({x1:13*Math.cos(a1),y1:13*Math.sin(a1),x2:13*Math.cos(a2),y2:13*Math.sin(a2)});
+      }
+      points.push({x1:-8,y1:-8,x2:8,y2:8});
+      points.push({x1:8,y1:-8,x2:-8,y2:8});
+      break;
+    case 'tableau': case 'tableau_elec': case 'tableau_vdi': case 'coffret':
+      points.push({x1:-30,y1:-20,x2:30,y2:-20});
+      points.push({x1:30,y1:-20,x2:30,y2:20});
+      points.push({x1:30,y1:20,x2:-30,y2:20});
+      points.push({x1:-30,y1:20,x2:-30,y2:-20});
+      points.push({x1:-30,y1:-20,x2:30,y2:20});
+      points.push({x1:30,y1:-20,x2:-30,y2:20});
+      break;
+    case 'panneau_pv':
+      points.push({x1:-30,y1:-20,x2:30,y2:-20});
+      points.push({x1:30,y1:-20,x2:30,y2:20});
+      points.push({x1:30,y1:20,x2:-30,y2:20});
+      points.push({x1:-30,y1:20,x2:-30,y2:-20});
+      points.push({x1:-10,y1:-20,x2:-10,y2:20});
+      points.push({x1:10,y1:-20,x2:10,y2:20});
+      points.push({x1:-30,y1:0,x2:30,y2:0});
+      break;
+    case 'batterie':
+      points.push({x1:-25,y1:-15,x2:25,y2:-15});
+      points.push({x1:25,y1:-15,x2:25,y2:15});
+      points.push({x1:25,y1:15,x2:-25,y2:15});
+      points.push({x1:-25,y1:15,x2:-25,y2:-15});
+      points.push({x1:-15,y1:-15,x2:-15,y2:-20});
+      points.push({x1:0,y1:-15,x2:0,y2:-20});
+      points.push({x1:15,y1:-15,x2:15,y2:-20});
+      break;
+    case 'onduleur': case 'onduleur_ups': case 'onduleur_solaire': case 'onduleur_hybride':
+      points.push({x1:-25,y1:-18,x2:25,y2:-18});
+      points.push({x1:25,y1:-18,x2:25,y2:18});
+      points.push({x1:25,y1:18,x2:-25,y2:18});
+      points.push({x1:-25,y1:18,x2:-25,y2:-18});
+      for(let i=1;i<20;i++){
+        const t=(i/19)*2-1, prevT=((i-1)/19)*2-1;
+        const x=t*20, y=10*Math.sin(t*Math.PI*2);
+        const px=prevT*20, py=10*Math.sin(prevT*Math.PI*2);
+        points.push({x1:px,y1:py,x2:x,y2:y});
+      }
+      break;
+    case 'inverseur':
+      points.push({x1:-18,y1:-25,x2:-18,y2:-10});
+      points.push({x1:18,y1:-25,x2:18,y2:-10});
+      points.push({x1:0,y1:10,x2:0,y2:25});
+      points.push({x1:-18,y1:-10,x2:0,y2:10});
+      points.push({x1:18,y1:-10,x2:0,y2:10});
+      break;
+    case 'texte':
+      break;
+    default:
+      for(let i=0;i<36;i++){
+        const a1=(i/36)*Math.PI*2, a2=((i+1)/36)*Math.PI*2;
+        points.push({x1:15*Math.cos(a1),y1:15*Math.sin(a1),x2:15*Math.cos(a2),y2:15*Math.sin(a2)});
+      }
+  }
+  return points;
+}
+
+function exporterSymboleDXF(el, x, y){
+  let dxf = '';
+  const type = el.type;
+  const label = el.label || '';
+  const rotation = el.rotation || 0;
+  const points = getSymbolPointsDXF(type);
+  const rad = rotation * Math.PI/180;
+  const cos = Math.cos(rad), sin = Math.sin(rad);
+  points.forEach(p=>{
+    // Rotation locale du symbole autour de son centre avant translation
+    const rx1 = p.x1*cos - p.y1*sin, ry1 = p.x1*sin + p.y1*cos;
+    const rx2 = p.x2*cos - p.y2*sin, ry2 = p.x2*sin + p.y2*cos;
+    dxf += `0\nLINE\n8\nELECTRIQUE\n10\n${(x+rx1).toFixed(2)}\n20\n${(y+ry1).toFixed(2)}\n11\n${(x+rx2).toFixed(2)}\n21\n${(y+ry2).toFixed(2)}\n`;
+  });
+  if(label && type!=='texte'){
+    dxf += `0\nTEXT\n8\nTEXTE\n10\n${x.toFixed(2)}\n20\n${(y-25).toFixed(2)}\n30\n0.0\n40\n5.0\n1\n${label}\n50\n${rotation}\n`;
+  }
+  return dxf;
+}
+
+function exporterDXF(editor, nomFichier){
+  const elements = editor.state.elements;
+  const wires = editor.state.wires;
+  let dxf = '';
+
+  dxf += `0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSBASE\n10\n0.0\n20\n0.0\n30\n0.0\n0\nENDSEC\n`;
+
+  dxf += `0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n1\n`;
+  dxf += `0\nLAYER\n2\n0\n70\n0\n62\n7\n6\nCONTINUOUS\n`;
+  dxf += `0\nLAYER\n2\nELECTRIQUE\n70\n0\n62\n3\n6\nCONTINUOUS\n`;
+  dxf += `0\nLAYER\n2\nCABLES\n70\n0\n62\n5\n6\nCONTINUOUS\n`;
+  dxf += `0\nLAYER\n2\nTEXTE\n70\n0\n62\n1\n6\nCONTINUOUS\n`;
+  dxf += `0\nLAYER\n2\nDIMENSIONS\n70\n0\n62\n2\n6\nCONTINUOUS\n`;
+  dxf += `0\nENDTAB\n0\nENDSEC\n`;
+
+  dxf += `0\nSECTION\n2\nENTITIES\n`;
+
+  elements.forEach(el=>{
+    const x = el.x / 2;
+    const y = -el.y / 2;
+    dxf += exporterSymboleDXF(el, x, y);
+  });
+
+  wires.forEach(w=>{
+    const from = elements.find(e=>e.id===w.from);
+    const to = elements.find(e=>e.id===w.to);
+    if(!from||!to) return;
+    const x1=from.x/2, y1=-from.y/2, x2=to.x/2, y2=-to.y/2;
+    dxf += `0\nLINE\n8\nCABLES\n10\n${x1.toFixed(2)}\n20\n${y1.toFixed(2)}\n11\n${x2.toFixed(2)}\n21\n${y2.toFixed(2)}\n`;
+  });
+
+  (editor.state.dims||[]).forEach(d=>{
+    const x1=d.x1/2, y1=-d.y1/2, x2=d.x2/2, y2=-d.y2/2;
+    const mx=((x1+x2)/2).toFixed(2), my=((y1+y2)/2).toFixed(2);
+    dxf += `0\nTEXT\n8\nDIMENSIONS\n10\n${mx}\n20\n${my}\n30\n0.0\n40\n3.5\n1\n${d.label}\n`;
+  });
+
+  dxf += `0\nENDSEC\n0\nEOF`;
+
+  try{
+    const blob = new Blob([dxf], {type:'application/dxf'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `${nomFichier}.dxf`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+  }catch(err){
+    alert("Impossible de générer le fichier DXF : " + err.message);
+  }
+}
+
+document.getElementById('schema-export-dxf').addEventListener('click', ()=>{
+  const projet = document.getElementById('schema-projet').value || 'Schema';
+  exporterDXF(schemaEditor, `Schema_unifilaire_${projet.replace(/[^a-z0-9]+/gi,'_')}`);
+});
+document.getElementById('plan-export-dxf').addEventListener('click', ()=>{
+  const projet = document.getElementById('plan-projet').value || 'Plan';
+  exporterDXF(planEditor, `Plan_electrique_${projet.replace(/[^a-z0-9]+/gi,'_')}`);
+});
+document.getElementById('solaire-export-dxf').addEventListener('click', ()=>{
+  const projet = document.getElementById('solaire-projet').value || 'Solaire';
+  exporterDXF(solarEditor, `Schema_solaire_${projet.replace(/[^a-z0-9]+/gi,'_')}`);
+});
+document.getElementById('chemin-export-dxf').addEventListener('click', ()=>{
+  const projet = document.getElementById('chemin-projet').value || 'Chemin';
+  exporterDXF(cheminEditor, `Chemin_de_cables_${projet.replace(/[^a-z0-9]+/gi,'_')}`);
+});
+
+/* =========================================================
+   SAUVEGARDE / CHARGEMENT DE PROJET COMPLET (fichier .json)
+========================================================= */
+function fieldVal(id){ const el = document.getElementById(id); return el ? el.value : ''; }
+function setFieldVal(id, val){ const el = document.getElementById(id); if(el && val!==undefined) el.value = val; }
+
+function exportEditorState(editor, prefix){
+  return {
+    elements: editor.state.elements,
+    wires: editor.state.wires,
+    dims: editor.state.dims,
+    nextId: editor.state.nextId,
+    bgDataURL: editor.state.bgDataURL || null,
+    bgOpacity: editor.state.bgOpacity,
+    bgScale: editor.state.bgScale,
+    bgOffsetX: editor.state.bgOffsetX,
+    bgOffsetY: editor.state.bgOffsetY,
+    cartouche: {
+      projet: fieldVal(prefix+'-projet'),
+      indice: fieldVal(prefix+'-indice'),
+      date: fieldVal(prefix+'-date'),
+      auteur: fieldVal(prefix+'-auteur')
+    }
+  };
+}
+
+function restoreEditorState(editor, prefix, data){
+  if(!data) return;
+  editor.state.elements = data.elements || [];
+  editor.state.wires = data.wires || [];
+  editor.state.dims = data.dims || [];
+  editor.state.nextId = data.nextId || 1;
+  editor.state.bgOpacity = data.bgOpacity ?? 0.55;
+  editor.state.bgScale = data.bgScale ?? 1;
+  editor.state.bgOffsetX = data.bgOffsetX ?? 0;
+  editor.state.bgOffsetY = data.bgOffsetY ?? 0;
+  editor.state.bgBaseW = 0; editor.state.bgBaseH = 0;
+  if(data.cartouche){
+    setFieldVal(prefix+'-projet', data.cartouche.projet);
+    setFieldVal(prefix+'-indice', data.cartouche.indice);
+    setFieldVal(prefix+'-date', data.cartouche.date);
+    setFieldVal(prefix+'-auteur', data.cartouche.auteur);
+  }
+  const filenameEl = document.getElementById(prefix+'-bg-filename');
+  if(data.bgDataURL){
+    const img = new Image();
+    img.onload = ()=>{
+      editor.state.bgImage = img;
+      editor.state.bgDataURL = data.bgDataURL;
+      if(filenameEl) filenameEl.textContent = '📎 Fond de plan restauré';
+      editor.render();
+    };
+    img.src = data.bgDataURL;
+  } else {
+    editor.state.bgImage = null; editor.state.bgDataURL = null;
+    if(filenameEl) filenameEl.textContent = '';
+    editor.render();
+  }
+}
+
+function collectProjectState(){
+  return {
+    app: 'ELAM_ATELIER_ELECTRICIEN',
+    version: 1,
+    savedAt: new Date().toISOString(),
+    bilan: {
+      rows: bilanRows,
+      ks: fieldVal('bilan-ks'),
+      cosphi: fieldVal('bilan-cosphi'),
+      tension: fieldVal('bilan-tension'),
+      regime: fieldVal('bilan-regime'),
+      projet: fieldVal('bilan-projet'),
+      indice: fieldVal('bilan-indice'),
+      date: fieldVal('bilan-date'),
+      auteur: fieldVal('bilan-auteur')
+    },
+    solaireCalc: {
+      conso: fieldVal('sol-conso'),
+      irradiation: fieldVal('sol-irradiation'),
+      autonomie: fieldVal('sol-autonomie'),
+      battType: fieldVal('sol-batterie-type'),
+      tensionBatt: fieldVal('sol-tension-batt'),
+      panneauWc: fieldVal('sol-panneau-wc'),
+      battKwh: fieldVal('sol-batt-kwh'),
+      rendement: fieldVal('sol-rendement'),
+      projet: fieldVal('solaire-calc-projet'),
+      indice: fieldVal('solaire-calc-indice'),
+      date: fieldVal('solaire-calc-date'),
+      auteur: fieldVal('solaire-calc-auteur')
+    },
+    schema: exportEditorState(schemaEditor, 'schema'),
+    plan: exportEditorState(planEditor, 'plan'),
+    solaire: exportEditorState(solarEditor, 'solaire'),
+    chemin: exportEditorState(cheminEditor, 'chemin')
+  };
+}
+
+document.getElementById('global-save').addEventListener('click', ()=>{
+  try{
+    const data = collectProjectState();
+    const blob = new Blob([JSON.stringify(data)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0,10);
+    a.href = url; a.download = `Projet_ELAM_${stamp}.json`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+  }catch(err){
+    alert('Impossible d\'enregistrer le projet : ' + err.message);
+  }
+});
+
+document.getElementById('global-load-input').addEventListener('change', e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    try{
+      const data = JSON.parse(ev.target.result);
+      if(data.app !== 'ELAM_ATELIER_ELECTRICIEN'){
+        if(!confirm("Ce fichier ne semble pas être un projet ELAM ÉNERGIE valide. Essayer de le charger quand même ?")) return;
+      }
+      if(data.bilan){
+        bilanRows = data.bilan.rows || [];
+        bilanId = bilanRows.reduce((max,r)=>Math.max(max, r.id||0), 0) + 1;
+        setFieldVal('bilan-ks', data.bilan.ks);
+        setFieldVal('bilan-cosphi', data.bilan.cosphi);
+        setFieldVal('bilan-tension', data.bilan.tension);
+        setFieldVal('bilan-regime', data.bilan.regime);
+        setFieldVal('bilan-projet', data.bilan.projet);
+        setFieldVal('bilan-indice', data.bilan.indice);
+        setFieldVal('bilan-date', data.bilan.date);
+        setFieldVal('bilan-auteur', data.bilan.auteur);
+        renderBilan();
+      }
+      if(data.solaireCalc){
+        const s = data.solaireCalc;
+        setFieldVal('sol-conso', s.conso);
+        setFieldVal('sol-irradiation', s.irradiation);
+        setFieldVal('sol-autonomie', s.autonomie);
+        setFieldVal('sol-batterie-type', s.battType);
+        setFieldVal('sol-tension-batt', s.tensionBatt);
+        setFieldVal('sol-panneau-wc', s.panneauWc);
+        setFieldVal('sol-batt-kwh', s.battKwh);
+        setFieldVal('sol-rendement', s.rendement);
+        setFieldVal('solaire-calc-projet', s.projet);
+        setFieldVal('solaire-calc-indice', s.indice);
+        setFieldVal('solaire-calc-date', s.date);
+        setFieldVal('solaire-calc-auteur', s.auteur);
+        computeSolarTotals();
+      }
+      restoreEditorState(schemaEditor, 'schema', data.schema);
+      restoreEditorState(planEditor, 'plan', data.plan);
+      restoreEditorState(solarEditor, 'solaire', data.solaire);
+      restoreEditorState(cheminEditor, 'chemin', data.chemin);
+      alert('Projet chargé avec succès.');
+    }catch(err){
+      alert("Impossible de lire ce fichier projet. Vérifiez qu'il s'agit bien d'un fichier .json exporté par cet outil.\n\nDétail : " + err.message);
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+});
+
+/* =========================================================
+   LICENCE — câblage de l'interface (bannière + écran de verrouillage)
+========================================================= */
+(function(){
+  const lic = window.ELAM_LICENSE;
+  document.getElementById('license-client-id').textContent = lic.fullClientId;
+
+  const banner = document.getElementById('trial-banner');
+  const bannerText = document.getElementById('trial-banner-text');
+  if(lic.inTrial && !lic.activatedThisPeriod){
+    banner.style.display = 'flex';
+    bannerText.textContent = lic.daysLeft > 1
+      ? `Essai gratuit — ${lic.daysLeft} jours restants`
+      : (lic.daysLeft===1 ? 'Essai gratuit — dernier jour' : 'Essai gratuit — se termine aujourd\'hui');
+    if(lic.daysLeft <= 3){
+      banner.style.background = 'linear-gradient(135deg, #C0392B, #A8402F)';
+      bannerText.style.fontWeight = '700';
+    }
+  }
+
+  const closeBtn = document.getElementById('license-close-btn');
+
+  document.getElementById('trial-activate-btn').addEventListener('click', ()=>{
+    document.getElementById('license-title').textContent = 'Activer votre licence';
+    document.getElementById('license-message').textContent = "Entrez le code d'activation reçu après votre paiement Mobile Money.";
+    document.documentElement.classList.add('app-locked');
+    // Ouverture volontaire (l'utilisateur n'est pas réellement bloqué) : la croix de fermeture est proposée.
+    closeBtn.style.display = 'inline-flex';
+  });
+
+  closeBtn.addEventListener('click', ()=>{
+    document.documentElement.classList.remove('app-locked');
+    closeBtn.style.display = 'none';
+    document.getElementById('license-title').textContent = 'Période d\'essai terminée';
+    document.getElementById('license-message').textContent = "Pour continuer à utiliser l'Atelier Électricien ELAM ÉNERGIE, activez votre licence pour ce mois.";
+    document.getElementById('license-error').textContent = '';
+    document.getElementById('license-code-input').value = '';
+  });
+
+  const input = document.getElementById('license-code-input');
+  const errorBox = document.getElementById('license-error');
+  const submit = document.getElementById('license-submit');
+
+  function attemptActivation(){
+    errorBox.textContent = '';
+    if(!input.value.trim()){
+      errorBox.textContent = 'Veuillez entrer un code.';
+      return;
+    }
+    if(lic.tryActivate(input.value)){
+      document.documentElement.classList.remove('app-locked');
+      banner.style.display = 'none';
+      closeBtn.style.display = 'none';
+      alert('Licence activée avec succès pour ce mois. Merci !');
+    } else {
+      errorBox.textContent = "Code invalide. Vérifiez qu'il correspond bien à l'identifiant affiché ci-dessus pour le mois en cours.";
+    }
+  }
+  submit.addEventListener('click', attemptActivation);
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter') attemptActivation(); });
+})();
+</script>
+</body>
+</html>
