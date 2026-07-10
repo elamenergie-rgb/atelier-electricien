@@ -1024,36 +1024,191 @@ let bilanId = 1;
 
 /* ---------- Auto-complétion des équipements courants ---------- */
 const EQUIPEMENTS = {
+
+  // ============================================================
+  // 1. ÉCLAIRAGE INTÉRIEUR (ECL)
+  // ============================================================
   'éclairage': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
   'eclairage': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
-  'lumiere':   { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
-  'led':       { prefix:'ECL', pu:400, section:1.5, ku:0.9 },
-  'spot':      { prefix:'ECL', pu:200, section:1.5, ku:0.9 },
-  'prise':     { prefix:'PC',  pu:3000, section:2.5, ku:0.5 },
-  'prises':    { prefix:'PC',  pu:3000, section:2.5, ku:0.5 },
+  'éclairage intérieur': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
+  'eclairage interieur': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
+  'lum': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
+  'lumière': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
+  'luminaire': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
+  'led': { prefix:'ECL', pu:400, section:1.5, ku:0.9 },
+  'spot': { prefix:'ECL', pu:200, section:1.5, ku:0.9 },
+  'spot led': { prefix:'ECL', pu:200, section:1.5, ku:0.9 },
+  'ruban led': { prefix:'ECL', pu:300, section:1.5, ku:0.9 },
+  'bande led': { prefix:'ECL', pu:300, section:1.5, ku:0.9 },
+  'reglette': { prefix:'ECL', pu:300, section:1.5, ku:0.9 },
+  'lustre': { prefix:'ECL', pu:500, section:1.5, ku:0.9 },
+
+  // ============================================================
+  // 2. ÉCLAIRAGE EXTÉRIEUR (EECL)
+  // ============================================================
+  'éclairage extérieur': { prefix:'EECL', pu:600, section:1.5, ku:0.9 },
+  'eclairage exterieur': { prefix:'EECL', pu:600, section:1.5, ku:0.9 },
+  'éclairage externe': { prefix:'EECL', pu:600, section:1.5, ku:0.9 },
+  'eclairage externe': { prefix:'EECL', pu:600, section:1.5, ku:0.9 },
+  'éclairage jardin': { prefix:'EECL', pu:500, section:1.5, ku:0.9 },
+  'eclairage jardin': { prefix:'EECL', pu:500, section:1.5, ku:0.9 },
+  'éclairage cour': { prefix:'EECL', pu:400, section:1.5, ku:0.9 },
+  'eclairage cour': { prefix:'EECL', pu:400, section:1.5, ku:0.9 },
+  'éclairage parking': { prefix:'EECL', pu:800, section:1.5, ku:0.9 },
+  'eclairage parking': { prefix:'EECL', pu:800, section:1.5, ku:0.9 },
+  'éclairage façade': { prefix:'EECL', pu:500, section:1.5, ku:0.9 },
+  'eclairage facade': { prefix:'EECL', pu:500, section:1.5, ku:0.9 },
+  'lampadaire': { prefix:'EECL', pu:400, section:1.5, ku:0.9 },
+  'projecteur extérieur': { prefix:'EECL', pu:600, section:1.5, ku:0.9 },
+  'projecteur exterieur': { prefix:'EECL', pu:600, section:1.5, ku:0.9 },
+
+  // ============================================================
+  // 3. PRISES DE COURANT (PC)
+  // ============================================================
+  'prise': { prefix:'PC', pu:3000, section:2.5, ku:0.5 },
+  'prises': { prefix:'PC', pu:3000, section:2.5, ku:0.5 },
+  'prise étanche': { prefix:'PC', pu:2000, section:2.5, ku:0.5 },
+  'prise etanche': { prefix:'PC', pu:2000, section:2.5, ku:0.5 },
+  'prise rj45': { prefix:'RJ', pu:50, section:1.5, ku:1 },
+  'prise rj 45': { prefix:'RJ', pu:50, section:1.5, ku:1 },
+  'prise téléphone': { prefix:'TEL', pu:50, section:1.5, ku:1 },
+  'prise telephone': { prefix:'TEL', pu:50, section:1.5, ku:1 },
+  'prise ondulée': { prefix:'PCO', pu:2000, section:2.5, ku:0.7 },
+  'prise ondulee': { prefix:'PCO', pu:2000, section:2.5, ku:0.7 },
+  'prise extérieure': { prefix:'PCE', pu:2000, section:2.5, ku:0.5 },
+  'prise exterieure': { prefix:'PCE', pu:2000, section:2.5, ku:0.5 },
+
+  // ============================================================
+  // 4. CLIMATISATION (CLIM) — par puissance frigorifique (BTU/h)
+  // ============================================================
+  'climatisation industrielle': { prefix:'CLIM', pu:8000, section:10, ku:0.8 },
+  'clim industrielle': { prefix:'CLIM', pu:8000, section:10, ku:0.8 },
+  'clim 24000': { prefix:'CLIM', pu:6500, section:6, ku:0.8 },
+  '24000 btu': { prefix:'CLIM', pu:6500, section:6, ku:0.8 },
+  'clim 18000': { prefix:'CLIM', pu:5000, section:4, ku:0.8 },
+  '18000 btu': { prefix:'CLIM', pu:5000, section:4, ku:0.8 },
+  'clim 12000': { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
+  '12000 btu': { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
+  'clim 9000': { prefix:'CLIM', pu:2800, section:2.5, ku:0.8 },
+  '9000 btu': { prefix:'CLIM', pu:2800, section:2.5, ku:0.8 },
   'climatisation': { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
-  'clim':      { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
-  'split':     { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
+  'clim': { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
+  'climatiseur': { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
+  'split': { prefix:'CLIM', pu:2500, section:2.5, ku:0.8 },
+
+  // ============================================================
+  // 5. CHAUFFAGE / EAU CHAUDE / CUISSON
+  // ============================================================
+  'chauffe-eau instantane': { prefix:'ECS', pu:6000, section:6, ku:0.7 },
+  'chauffe eau instantane': { prefix:'ECS', pu:6000, section:6, ku:0.7 },
   'chauffe-eau': { prefix:'ECS', pu:2000, section:2.5, ku:0.8 },
   'chauffe eau': { prefix:'ECS', pu:2000, section:2.5, ku:0.8 },
-  'ecs':       { prefix:'ECS', pu:2000, section:2.5, ku:0.8 },
-  'four':      { prefix:'CUIS', pu:3000, section:4, ku:0.7 },
-  'plaques':   { prefix:'CUIS', pu:6000, section:6, ku:0.6 },
-  'cuisson':   { prefix:'CUIS', pu:6000, section:6, ku:0.6 },
-  'moteur':    { prefix:'MOT', pu:1500, section:2.5, ku:0.8 },
-  'pompe':     { prefix:'MOT', pu:1500, section:2.5, ku:0.8 },
-  'vmc':       { prefix:'VMC', pu:300, section:1.5, ku:0.9 },
-  'ventilateur': { prefix:'VMC', pu:500, section:1.5, ku:0.9 },
-  'ascenseur': { prefix:'ASC', pu:7500, section:10, ku:0.6 }
+  'ecs': { prefix:'ECS', pu:2000, section:2.5, ku:0.8 },
+  'chauffage': { prefix:'CH', pu:1500, section:2.5, ku:0.9 },
+  'radiateur': { prefix:'CH', pu:1500, section:2.5, ku:0.9 },
+  'cuisinière': { prefix:'CUIS', pu:4500, section:6, ku:0.7 },
+  'cuisiniere': { prefix:'CUIS', pu:4500, section:6, ku:0.7 },
+  'micro-onde': { prefix:'CUIS', pu:900, section:1.5, ku:0.7 },
+  'micro onde': { prefix:'CUIS', pu:900, section:1.5, ku:0.7 },
+  'micro-ondes': { prefix:'CUIS', pu:900, section:1.5, ku:0.7 },
+  'micro ondes': { prefix:'CUIS', pu:900, section:1.5, ku:0.7 },
+  'four': { prefix:'FOUR', pu:3000, section:4, ku:0.7 },
+  'plaque induction': { prefix:'PLQ', pu:7200, section:6, ku:0.6 },
+  'plaque de cuisson': { prefix:'PLQ', pu:6000, section:6, ku:0.6 },
+  'plaques de cuisson': { prefix:'PLQ', pu:6000, section:6, ku:0.6 },
+  'plaques': { prefix:'PLQ', pu:6000, section:6, ku:0.6 },
+  'cuisson': { prefix:'PLQ', pu:6000, section:6, ku:0.6 },
+
+  // ============================================================
+  // 6. MOTEURS / POMPES / VENTILATION
+  // ============================================================
+  'pompe de forage': { prefix:'PMP', pu:2000, section:2.5, ku:0.8 },
+  'pompe forage': { prefix:'PMP', pu:2000, section:2.5, ku:0.8 },
+  'pompe de piscine': { prefix:'PMP', pu:2000, section:2.5, ku:0.8 },
+  'pompe de surface': { prefix:'PMP', pu:750, section:2.5, ku:0.8 },
+  'pompe immergee': { prefix:'PMP', pu:1500, section:2.5, ku:0.8 },
+  'pompe': { prefix:'PMP', pu:1500, section:2.5, ku:0.8 },
+  'moteur': { prefix:'MOT', pu:1500, section:2.5, ku:0.8 },
+  'compresseur': { prefix:'COM', pu:3000, section:4, ku:0.8 },
+  'extracteur': { prefix:'VEN', pu:200, section:1.5, ku:0.9 },
+  'ventilateur': { prefix:'VEN', pu:500, section:1.5, ku:0.9 },
+  'vmc': { prefix:'VMC', pu:300, section:1.5, ku:0.9 },
+  'portail': { prefix:'POR', pu:500, section:1.5, ku:0.8 },
+  'portail électrique': { prefix:'POR', pu:500, section:1.5, ku:0.8 },
+  'volet roulant': { prefix:'VR', pu:400, section:1.5, ku:0.8 },
+
+  // ============================================================
+  // 7. ÉQUIPEMENTS SPÉCIFIQUES / LOURDS
+  // ============================================================
+  'ascenseur': { prefix:'ASC', pu:7500, section:10, ku:0.6 },
+  'monte-charge': { prefix:'MC', pu:5000, section:6, ku:0.6 },
+  'monte charge': { prefix:'MC', pu:5000, section:6, ku:0.6 },
+  'convoyeur': { prefix:'CONV', pu:3000, section:4, ku:0.7 },
+  'chambre froide': { prefix:'CF', pu:5000, section:6, ku:0.8 },
+  'groupe électrogène': { prefix:'GE', pu:15000, section:16, ku:0.9 },
+  'groupe electrogene': { prefix:'GE', pu:15000, section:16, ku:0.9 },
+  'onduleur': { prefix:'OND', pu:3000, section:4, ku:0.9 },
+  'chargeur véhicule': { prefix:'VE', pu:7000, section:6, ku:0.8 },
+  'chargeur vehicule': { prefix:'VE', pu:7000, section:6, ku:0.8 },
+  'borne recharge': { prefix:'BR', pu:7000, section:6, ku:0.8 },
+
+  // ============================================================
+  // 8. BUREAUTIQUE / ÉLECTRONIQUE
+  // ============================================================
+  'data center': { prefix:'DC', pu:5000, section:6, ku:0.9 },
+  'serveur': { prefix:'SRV', pu:800, section:1.5, ku:0.9 },
+  'imprimante': { prefix:'IMP', pu:1000, section:1.5, ku:0.5 },
+  'photocopieur': { prefix:'PHO', pu:1500, section:2.5, ku:0.5 },
+  'ordinateur': { prefix:'INFO', pu:300, section:1.5, ku:0.7 },
+
+  // ============================================================
+  // 9. SÉCURITÉ / DIVERS
+  // ============================================================
+  'éclairage sécurité': { prefix:'SEC', pu:300, section:1.5, ku:1 },
+  'eclairage securite': { prefix:'SEC', pu:300, section:1.5, ku:1 },
+  'baes': { prefix:'SEC', pu:300, section:1.5, ku:1 },
+  'alarme': { prefix:'AL', pu:200, section:1.5, ku:1 },
+  'caméra': { prefix:'CAM', pu:100, section:1.5, ku:1 },
+  'camera': { prefix:'CAM', pu:100, section:1.5, ku:1 },
+  'interphone': { prefix:'INT', pu:100, section:1.5, ku:1 },
+  'sonorisation': { prefix:'SON', pu:500, section:1.5, ku:0.8 },
+
+  // ============================================================
+  // 10. ÉLECTROMÉNAGER
+  // ============================================================
+  'congélateur': { prefix:'CONG', pu:800, section:1.5, ku:0.7 },
+  'congelateur': { prefix:'CONG', pu:800, section:1.5, ku:0.7 },
+  'réfrigérateur': { prefix:'REF', pu:500, section:1.5, ku:0.7 },
+  'refrigerateur': { prefix:'REF', pu:500, section:1.5, ku:0.7 },
+  'frigo': { prefix:'REF', pu:500, section:1.5, ku:0.7 },
+  'machine à laver': { prefix:'ML', pu:2200, section:2.5, ku:0.7 },
+  'machine a laver': { prefix:'ML', pu:2200, section:2.5, ku:0.7 },
+  'lave-linge': { prefix:'LL', pu:2200, section:2.5, ku:0.7 },
+  'lave linge': { prefix:'LL', pu:2200, section:2.5, ku:0.7 },
+  'sèche-linge': { prefix:'SL', pu:2500, section:2.5, ku:0.7 },
+  'seche linge': { prefix:'SL', pu:2500, section:2.5, ku:0.7 },
+  'seche-linge': { prefix:'SL', pu:2500, section:2.5, ku:0.7 },
+  'lave-vaisselle': { prefix:'LV', pu:2000, section:2.5, ku:0.7 },
+  'lave vaisselle': { prefix:'LV', pu:2000, section:2.5, ku:0.7 },
 };
 function normaliserTexte(t){ return (t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); }
 function detecterEquipement(designation){
   const n = normaliserTexte(designation);
   if(!n) return null;
+  let best = null, bestScore = -1;
   for(const [cle,val] of Object.entries(EQUIPEMENTS)){
-    if(n.includes(normaliserTexte(cle))) return { ...val, cle };
+    const nc = normaliserTexte(cle);
+    if(n.includes(nc)){
+      // Une clé contenant un chiffre (ex. "clim 9000") est toujours plus spécifique
+      // qu'une clé générique (ex. "climatisation"), même si elle est plus courte.
+      const score = (/\d/.test(nc) ? 100000 : 0) + nc.length;
+      if(score > bestScore){
+        best = { ...val, cle };
+        bestScore = score;
+      }
+    }
   }
-  return null;
+  return best;
 }
 
 function suggestRepereFromPrefix(prefix, existants){
@@ -1200,15 +1355,19 @@ function pickBreaker(current){
 
 function classifyDifferential(nom){
   const n = (nom||'').toLowerCase();
-  if(n.includes('photovolta') || n.includes('pv') || n.includes('onduleur') || n.includes('recharge') || n.includes('irve') || n.includes('borne')){
+  if(n.includes('photovolta') || n.includes('pv') || n.includes('onduleur') || n.includes('recharge') || n.includes('irve') || n.includes('borne') || n.includes('data center')){
     return {type:'B', reason:'onduleur / production DC'};
   }
-  if(n.includes('clim') || n.includes('variateur') || n.includes('vitesse')){
+  if(n.includes('clim') || n.includes('variateur') || n.includes('vitesse') || n.includes('compresseur') || n.includes('chambre froide')){
     return {type:'F', reason:'moteur à vitesse variable'};
   }
   if(n.includes('prise') || n.includes('lave') || n.includes('four') || n.includes('plaque') || n.includes('cuisson')
      || n.includes('chauffe') || n.includes('pompe') || n.includes('moteur') || n.includes('informatique')
-     || n.includes('ordinateur') || n.includes('chargeur') || n.includes('congél') || n.includes('frigo')){
+     || n.includes('ordinateur') || n.includes('serveur') || n.includes('chargeur') || n.includes('congél') || n.includes('frigo')
+     || n.includes('réfrigér') || n.includes('refriger') || n.includes('ascenseur') || n.includes('monte-charge') || n.includes('monte charge')
+     || n.includes('convoyeur') || n.includes('imprimante') || n.includes('photocopieur') || n.includes('caméra') || n.includes('camera')
+     || n.includes('alarme') || n.includes('interphone') || n.includes('sonorisation') || n.includes('volet') || n.includes('portail')
+     || n.includes('groupe électrogène') || n.includes('groupe electrogene')){
     return {type:'A', reason:'récepteur électronique / à courants dérivés'};
   }
   return {type:'AC', reason:'circuit résistif simple (éclairage...)'};
@@ -1218,7 +1377,9 @@ function pickCourbe(rows){
   // B : circuits résistifs purs (rare, éclairage incandescent) — C : usage général (par défaut)
   // D : forts appels de courant au démarrage (moteurs, pompes, climatisation, ascenseur)
   const n = rows.map(r=>(r.nom||'').toLowerCase()).join(' ');
-  if(n.includes('moteur') || n.includes('pompe') || n.includes('ascenseur') || n.includes('compresseur')) return 'D';
+  if(n.includes('moteur') || n.includes('pompe') || n.includes('ascenseur') || n.includes('compresseur')
+     || n.includes('monte-charge') || n.includes('monte charge') || n.includes('convoyeur') || n.includes('groupe électrogène')
+     || n.includes('groupe electrogene')) return 'D';
   return 'C';
 }
 function pickPouvoirCoupure(pInstalleeKw){
