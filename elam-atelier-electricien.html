@@ -12,7 +12,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf-autotable.min.js"></script>
 <style>
   :root{
     --forest:#153327;
@@ -404,6 +403,7 @@ window.ELAM_LICENSE = (function(){
   <nav>
     <button class="tab-btn active" data-target="mod-bilan">Bilan de puissance</button>
     <button class="tab-btn" data-target="mod-schema">Schéma unifilaire</button>
+    <button class="tab-btn" data-target="mod-tgbt">Implantation TGBT</button>
     <button class="tab-btn" data-target="mod-plan">Plan électrique</button>
     <button class="tab-btn" data-target="mod-solaire">Projet solaire</button>
     <button class="tab-btn" data-target="mod-chemin">Chemin de câbles</button>
@@ -485,8 +485,9 @@ window.ELAM_LICENSE = (function(){
           <table class="bilan" id="protection-table">
             <thead>
               <tr>
-                <th style="width:10%">Repère</th>
-                <th style="width:22%">Désignation</th>
+                <th style="width:9%">Repère</th>
+                <th style="width:18%">Désignation</th>
+                <th style="width:16%">Famille (auto)</th>
                 <th>Ib départ (A)</th>
                 <th>Disjoncteur suggéré</th>
                 <th>Différentiel suggéré</th>
@@ -495,6 +496,7 @@ window.ELAM_LICENSE = (function(){
             <tbody id="protection-tbody"></tbody>
           </table>
         </div>
+        <div class="hint" style="margin-top:6px;">La colonne « Famille » est déterminée automatiquement depuis la désignation de chaque récepteur — c'est elle qui pilote le regroupement des départs sous chaque DDR de tête ci-dessus.</div>
       </div>
 
       <div class="cartouche-fields">
@@ -584,13 +586,117 @@ window.ELAM_LICENSE = (function(){
         <div>
           <span class="eyebrow">Module 02</span>
           <h2>Schéma unifilaire</h2>
-          <div class="hint">Placez les symboles, reliez-les avec l'outil « Liaison », double-cliquez pour renommer.</div>
+          <div class="hint">Placez les symboles, reliez-les avec l'outil « Liaison », double-cliquez pour renommer (séparez repère / calibre / référence avec « | », ex : F1.2.3 | 32A 690V | RM32).</div>
         </div>
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn small" id="schema-norms-toggle">📖 Normes &amp; symboles</button>
           <button class="btn small" id="schema-legend-toggle">📋 Légende des départs (bilan)</button>
+          <button class="btn copper small" id="schema-generate-from-bilan">⚡ Générer depuis le bilan</button>
           <button class="btn danger small" id="schema-clear">Tout effacer</button>
           <button class="btn" id="schema-export-dxf" style="border-color:var(--copper); color:var(--copper);">📐 DXF</button>
           <button class="btn copper" id="schema-export">Télécharger en PDF</button>
+        </div>
+      </div>
+
+      <div id="schema-norms-container" style="display:none; margin-bottom:16px;">
+        <div class="sheet" style="background:var(--paper); box-shadow:none; padding:18px;">
+          <span class="eyebrow">Référentiel</span>
+          <h2 style="font-size:16px; margin:2px 0 4px 0;">Normes &amp; symboles du schéma unifilaire</h2>
+          <div class="hint" style="margin-bottom:14px;">
+            Extrait de la norme <strong>NF C 15-100</strong> et des séries <strong>NF EN 60617 / IEC 60617</strong> — utilisé comme référence pour construire des schémas électriques conformes dans cet atelier.
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:12px; margin-bottom:18px;">
+            <div class="total-card">
+              <div class="lbl">Schéma unifilaire</div>
+              <div style="font-size:12.5px; margin-top:5px; line-height:1.5;">Un seul trait représente l'ensemble des conducteurs (L1,L2,L3,N,PE), avec un repère « /n » indiquant leur nombre. C'est le mode utilisé dans cet éditeur.</div>
+            </div>
+            <div class="total-card">
+              <div class="lbl">Schéma multifilaire</div>
+              <div style="font-size:12.5px; margin-top:5px; line-height:1.5;">Chaque conducteur est tracé individuellement (souvent en couleur), utile pour le câblage détaillé et la mise en service.</div>
+            </div>
+            <div class="total-card">
+              <div class="lbl">Schéma architectural</div>
+              <div style="font-size:12.5px; margin-top:5px; line-height:1.5;">Implantation des symboles sur le plan du bâtiment — sert de base au Module « Plan électrique ».</div>
+            </div>
+          </div>
+
+          <h3 style="font-size:12.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); margin:0 0 8px 0;">Code des conducteurs</h3>
+          <div style="overflow-x:auto; margin-bottom:18px;">
+            <table class="bilan" style="min-width:520px;">
+              <thead><tr><th>Conducteur</th><th>Repérage</th><th>Couleur (norme)</th></tr></thead>
+              <tbody>
+                <tr><td>Phase(s)</td><td class="num">L1, L2, L3</td><td>Rouge / noir / marron</td></tr>
+                <tr><td>Neutre</td><td class="num">N</td><td>Bleu</td></tr>
+                <tr><td>Conducteur de protection</td><td class="num">PE (E)</td><td>Vert / jaune</td></tr>
+                <tr><td>Polarité positive (CC)</td><td class="num">L+</td><td>—</td></tr>
+                <tr><td>Polarité négative (CC)</td><td class="num">L−</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="font-size:12.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); margin:0 0 8px 0;">Repères des symboles de la palette</h3>
+          <div style="overflow-x:auto; margin-bottom:18px;">
+            <table class="bilan" style="min-width:640px;">
+              <thead><tr><th>Repère</th><th>Appareil</th><th>Fonction (IEC 60617)</th></tr></thead>
+              <tbody>
+                <tr><td class="num">Q</td><td>Sectionneur / Interrupteur-sectionneur</td><td>Sectionnement, pas de coupure en charge (sauf indication)</td></tr>
+                <tr><td class="num">Q (carré traversé)</td><td>Disjoncteur</td><td>Protection contre surintensités, coupure en charge</td></tr>
+                <tr><td class="num">DDR</td><td>Disjoncteur différentiel</td><td>Protection des personnes (défaut à la terre)</td></tr>
+                <tr><td class="num">F</td><td>Fusible / coupe-circuit</td><td>Protection contre court-circuit</td></tr>
+                <tr><td class="num">F1.2.3</td><td>Porte-fusible cylindrique (RM32/NH)</td><td>Protection HTA/BT ou départ transfo — calibre/tension/réf. affichés sur l'étiquette</td></tr>
+                <tr><td class="num">F (th)</td><td>Relais thermique</td><td>Protection contre surcharge moteur</td></tr>
+                <tr><td class="num">KM</td><td>Contacteur</td><td>Commande / commutation de puissance</td></tr>
+                <tr><td class="num">T</td><td>Transformateur</td><td>Transformation de tension</td></tr>
+                <tr><td class="num">M</td><td>Moteur</td><td>Machine tournante (MAS, MS…)</td></tr>
+                <tr><td class="num">VFD</td><td>Variateur de fréquence</td><td>Démarrage / vitesse variable</td></tr>
+                <tr><td class="num">ATS</td><td>Inverseur de source</td><td>Commutation réseau / secours</td></tr>
+                <tr><td class="num">GE</td><td>Groupe électrogène</td><td>Source de remplacement</td></tr>
+                <tr><td class="num">PF</td><td>Parafoudre</td><td>Protection contre les surtensions</td></tr>
+                <tr><td class="num">A / V</td><td>Ampèremètre / Voltmètre</td><td>Appareils de mesure</td></tr>
+                <tr><td class="num">⏚</td><td>Prise de terre</td><td>Mise à la terre (masse)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="font-size:12.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); margin:0 0 8px 0;">Symboles graphiques normalisés (appareillage mécanique de connexion)</h3>
+          <div style="overflow-x:auto; margin-bottom:18px;">
+            <table class="bilan" style="min-width:640px;">
+              <thead><tr><th>Symbole</th><th>Désignation</th><th>Symbole</th><th>Désignation</th></tr></thead>
+              <tbody>
+                <tr><td class="num">⟍o</td><td>Interrupteur</td><td class="num">╪</td><td>Disjoncteur</td></tr>
+                <tr><td class="num">⟍d</td><td>Contacteur</td><td class="num">⊥</td><td>Sectionneur</td></tr>
+                <tr><td class="num">⟍d (noir)</td><td>Discontacteur</td><td class="num">⟍o (rond)</td><td>Interrupteur-sectionneur</td></tr>
+                <tr><td class="num">⟍b</td><td>Rupteur</td><td class="num">⟍o (plein)</td><td>Interrupteur-sectionneur à ouverture automatique</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="font-size:12.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); margin:0 0 8px 0;">Règles clés — NF C 15-100</h3>
+          <div style="overflow-x:auto; margin-bottom:18px;">
+            <table class="bilan" style="min-width:640px;">
+              <thead><tr><th>Circuit</th><th>Règle</th></tr></thead>
+              <tbody>
+                <tr><td>Éclairage</td><td>Min. 2 circuits dès 2 pièces principales · 8 points max/circuit · protection 1,5 mm² → disjoncteur 16 A</td></tr>
+                <tr><td>Prises 16 A</td><td>5 socles max/circuit · câble 1,5 mm² · disjoncteur C16A (fusibles interdits)</td></tr>
+                <tr><td>Prises 20 A</td><td>8 socles max/circuit · câble 2,5 mm² · disjoncteur C20A</td></tr>
+                <tr><td>Différentiel</td><td>30 mA type AC (ou A selon récepteurs) en tête de chaque groupe de départs</td></tr>
+                <tr><td>Regroupement DDR (atelier)</td><td>≤3 départs/famille → protection générale commune · 4 à 8 départs → DDR dédié partagé par famille · &gt;8 départs → différentiel individuel (RCBO) par départ, pour qu'un déclenchement intempestif ne coupe qu'un seul circuit</td></tr>
+                <tr><td>Commande manuelle</td><td>Hauteur entre 0,90 m et 1,30 m au-dessus du sol fini, côté ouvrant de porte</td></tr>
+                <tr><td>GTL / ETEL</td><td>Volume dédié norme NF C 15-100 A5/2015 · largeur mini 600 mm · profondeur mini 250 mm (neuf : 450×150 mm si logement &lt;35 m², 600×200 mm au-delà)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 style="font-size:12.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); margin:0 0 8px 0;">Organismes de normalisation</h3>
+          <div class="hint" style="line-height:1.7;">
+            <strong>IEC</strong> — Commission Électrotechnique Internationale &nbsp;·&nbsp;
+            <strong>CENELEC</strong> — Comité Européen de Normalisation Électrotechnique &nbsp;·&nbsp;
+            <strong>UTE</strong> — Union Technique de l'Électricité (à l'origine de la NF C 15-100) &nbsp;·&nbsp;
+            <strong>ISO</strong> — Organisation Internationale de Normalisation &nbsp;·&nbsp;
+            <strong>ANSI</strong> — American National Standards Institute &nbsp;·&nbsp;
+            <strong>IEEE</strong> — Institute of Electrical and Electronics Engineers
+          </div>
         </div>
       </div>
 
@@ -612,6 +718,7 @@ window.ELAM_LICENSE = (function(){
           <button class="btn tool-btn" data-tool="place:diff" data-board="schema">Disj. différentiel</button>
           <button class="btn tool-btn" data-tool="place:sectionneur" data-board="schema">Sectionneur</button>
           <button class="btn tool-btn" data-tool="place:fusible" data-board="schema">Fusible</button>
+          <button class="btn tool-btn" data-tool="place:porte_fusible" data-board="schema">Porte-fusible (RM32/NH)</button>
           <button class="btn tool-btn" data-tool="place:tableau" data-board="schema">Tableau / TGBT</button>
           <button class="btn tool-btn" data-tool="place:compteur" data-board="schema">Compteur</button>
           <button class="btn tool-btn" data-tool="place:moteur" data-board="schema">Départ moteur</button>
@@ -627,6 +734,7 @@ window.ELAM_LICENSE = (function(){
           <button class="btn tool-btn" data-tool="place:voltmetre" data-board="schema">Voltmètre</button>
           <button class="btn tool-btn" data-tool="place:coffret" data-board="schema">Coffret de coupure</button>
           <button class="btn tool-btn" data-tool="place:baes" data-board="schema">Éclairage sécu. (BAES)</button>
+          <button class="btn tool-btn" data-tool="place:reserve" data-board="schema" style="border-color:#8A9188; color:#5B6259;">Réserve (norme)</button>
           <button class="btn tool-btn" data-tool="place:terre" data-board="schema">Prise de terre</button>
           <button class="btn tool-btn" data-tool="place:texte" data-board="schema">+ Texte</button>
           <button class="btn tool-btn" data-tool="cote" data-board="schema">📏 Cote / mesure</button>
@@ -660,10 +768,89 @@ window.ELAM_LICENSE = (function(){
       </div>
 
       <div class="cartouche-fields">
-        <div class="field"><label>Projet / Client</label><input id="schema-projet" placeholder="Ex : EGAB AZUR — Bâtiment d'astreinte"></div>
+        <div class="field"><label>Affaire / Client</label><input id="schema-projet" placeholder="Ex : BANQUE INTERNATIONALE POUR LE COMMERCE ET L'INDUSTRIE DU GABON"></div>
+        <div class="field"><label>Titre du plan</label><input id="schema-titre" placeholder="Ex : Schéma unifilaire TGBT" value="Schéma unifilaire"></div>
+        <div class="field"><label>Lot</label><input id="schema-lot" placeholder="Ex : ÉLECTRICITÉ" value="ÉLECTRICITÉ"></div>
+        <div class="field"><label>Folio N°</label><input id="schema-folio" value="1" style="min-width:50px;"></div>
+        <div class="field"><label>Sur (total folios)</label><input id="schema-folio-total" value="1" style="min-width:50px;"></div>
         <div class="field"><label>Indice</label><input id="schema-indice" value="A"></div>
         <div class="field"><label>Date</label><input type="date" id="schema-date"></div>
         <div class="field"><label>Dessiné par</label><input id="schema-auteur" placeholder="Christ — ELAM ÉNERGIE"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MODULE 2B : IMPLANTATION TGBT ================= -->
+  <section id="mod-tgbt" class="module">
+    <div class="sheet">
+      <div class="sheet-title">
+        <div>
+          <span class="eyebrow">Module 02 bis</span>
+          <h2>Implantation du TGBT</h2>
+          <div class="hint">Généré à partir des appareils posés dans le Schéma unifilaire — suggère le nombre de modules et l'emplacement de chaque départ dans l'armoire.</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" id="tgbt-refresh">🔄 Régénérer depuis le schéma</button>
+          <button class="btn copper" id="tgbt-export">Télécharger en PDF</button>
+        </div>
+      </div>
+
+      <div class="config-row" style="border-top:none; padding-top:0;">
+        <div class="field">
+          <label>Fabricant / Gamme de coffret</label>
+          <select id="tgbt-fabricant">
+            <option value="generique">Générique (estimation)</option>
+            <option value="legrand_xl3_isolant">Legrand XL³ 160 — Isolant classe II</option>
+            <option value="legrand_xl3_metal">Legrand XL³ 160 — Métal</option>
+            <option value="legrand_xl3_encastre">Legrand XL³ 160 — Encastré</option>
+          </select>
+        </div>
+        <div class="field" id="tgbt-rangee-width-field">
+          <label>Largeur de rangée (modules)</label>
+          <select id="tgbt-rangee-width">
+            <option value="13">13 modules</option>
+            <option value="18" selected>18 modules</option>
+            <option value="24">24 modules</option>
+            <option value="36">36 modules</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Réserve suggérée (%)</label>
+          <input type="number" id="tgbt-reserve-pct" value="20" min="0" max="100" step="5">
+        </div>
+      </div>
+
+      <div class="totals-grid" id="tgbt-totals"></div>
+
+      <div class="canvas-wrap" style="margin-top:16px;">
+        <canvas id="tgbt-canvas" class="board" width="1200" height="400" style="cursor:default;"></canvas>
+      </div>
+      <div class="hint" style="margin-top:8px;">Emplacements indicatifs — l'ordre suit celui de pose dans le schéma unifilaire. Modules estimés par type d'appareil (voir note en bas de page) : à ajuster selon le matériel réellement choisi.</div>
+
+      <div style="overflow-x:auto; margin-top:16px;">
+        <table class="bilan" id="tgbt-table">
+          <thead>
+            <tr>
+              <th style="width:10%">Repère</th>
+              <th style="width:26%">Désignation</th>
+              <th>Type d'appareil</th>
+              <th>Modules</th>
+              <th>Rangée</th>
+            </tr>
+          </thead>
+          <tbody id="tgbt-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="cartouche-fields">
+        <div class="field"><label>Affaire / Client</label><input id="tgbt-projet" placeholder="Ex : BANQUE INTERNATIONALE POUR LE COMMERCE ET L'INDUSTRIE DU GABON"></div>
+        <div class="field"><label>Titre du plan</label><input id="tgbt-titre" placeholder="Ex : Encombrement et face armoire" value="Implantation TGBT — vue de face"></div>
+        <div class="field"><label>Lot</label><input id="tgbt-lot" placeholder="Ex : ÉLECTRICITÉ" value="ÉLECTRICITÉ"></div>
+        <div class="field"><label>Folio N°</label><input id="tgbt-folio" value="1" style="min-width:50px;"></div>
+        <div class="field"><label>Sur (total folios)</label><input id="tgbt-folio-total" value="1" style="min-width:50px;"></div>
+        <div class="field"><label>Indice</label><input id="tgbt-indice" value="A"></div>
+        <div class="field"><label>Date</label><input type="date" id="tgbt-date"></div>
+        <div class="field"><label>Dessiné par</label><input id="tgbt-auteur" placeholder="Christ — ELAM ÉNERGIE"></div>
       </div>
     </div>
   </section>
@@ -985,6 +1172,7 @@ document.getElementById('plan-date').valueAsDate = new Date();
 document.getElementById('solaire-date').valueAsDate = new Date();
 document.getElementById('solaire-calc-date').valueAsDate = new Date();
 document.getElementById('chemin-date').valueAsDate = new Date();
+document.getElementById('tgbt-date').valueAsDate = new Date();
 
 const FOREST = '#153327';
 const COPPER = '#C97C3D';
@@ -999,6 +1187,73 @@ function pdfLibsReady(){
   }
   return true;
 }
+/* =========================================================
+   TABLEAU PDF MAISON — remplace jspdf-autotable
+   Ce plugin externe s'est révélé être un point de fragilité
+   (échec de chargement possible même avec une connexion active).
+   Cette fonction ne dépend que de jsPDF (déjà indispensable),
+   donc plus aucun tableau ne peut échouer pour cette raison.
+========================================================= */
+function drawSimpleTable(doc, opts){
+  const {
+    startY, head, body,
+    margin = {left:8, right:8},
+    headFill = [21,51,39],
+    fontSize = 9,
+    cellPadding = 2,
+    columnWidths = null,
+    zebra = true,
+  } = opts;
+
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  const tableW = pageW - margin.left - margin.right;
+  const nCols = head[0].length;
+  const colW = columnWidths || Array(nCols).fill(tableW / nCols);
+  const rowH = (fontSize * 0.4) + cellPadding * 2;
+  const bottomLimit = pageH - margin.left;
+
+  function drawHeader(y){
+    doc.setFillColor(headFill[0], headFill[1], headFill[2]);
+    doc.rect(margin.left, y, tableW, rowH, 'F');
+    doc.setTextColor(255,255,255);
+    doc.setFont('helvetica','bold'); doc.setFontSize(fontSize);
+    let x = margin.left;
+    head[0].forEach((h,i)=>{
+      doc.text(String(h), x + cellPadding, y + rowH/2 + fontSize*0.12);
+      x += colW[i];
+    });
+    return y + rowH;
+  }
+
+  let y = drawHeader(startY);
+  doc.setFont('helvetica','normal'); doc.setFontSize(fontSize);
+
+  body.forEach((row, ri) => {
+    if(y + rowH > bottomLimit){
+      doc.addPage();
+      y = drawHeader(margin.left);
+      doc.setFont('helvetica','normal'); doc.setFontSize(fontSize);
+    }
+    if(zebra && ri % 2 === 1){
+      doc.setFillColor(246,244,236);
+      doc.rect(margin.left, y, tableW, rowH, 'F');
+    }
+    doc.setDrawColor(216,214,201); doc.setLineWidth(0.15);
+    doc.rect(margin.left, y, tableW, rowH);
+    doc.setTextColor(30,33,29);
+    let x = margin.left;
+    row.forEach((cell,ci)=>{
+      doc.text(String(cell), x + cellPadding, y + rowH/2 + fontSize*0.12);
+      x += colW[ci];
+    });
+    y += rowH;
+  });
+
+  doc.lastAutoTable = { finalY: y };
+  return y;
+}
+
 function downloadPDF(doc, filename){
   try{
     doc.save(filename);
@@ -1027,74 +1282,79 @@ const EQUIPEMENTS = {
 
   // ============================================================
   // 1. ÉCLAIRAGE INTÉRIEUR (ECL)
+  // Puissance par point lumineux — calée sur un bilan réel de
+  // référence (BICIG, 2026) : 50 W / point d'éclairage.
   // ============================================================
-  'éclairage': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
-  'eclairage': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
-  'éclairage intérieur': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
-  'eclairage interieur': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
-  'lum': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
-  'lumière': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
-  'luminaire': { prefix:'ECL', pu:800, section:1.5, ku:0.9 },
-  'led': { prefix:'ECL', pu:400, section:1.5, ku:0.9 },
-  'spot': { prefix:'ECL', pu:200, section:1.5, ku:0.9 },
-  'spot led': { prefix:'ECL', pu:200, section:1.5, ku:0.9 },
-  'ruban led': { prefix:'ECL', pu:300, section:1.5, ku:0.9 },
-  'bande led': { prefix:'ECL', pu:300, section:1.5, ku:0.9 },
-  'reglette': { prefix:'ECL', pu:300, section:1.5, ku:0.9 },
-  'lustre': { prefix:'ECL', pu:500, section:1.5, ku:0.9 },
+  'éclairage': { prefix:'ECL', pu:50, section:1.5, ku:0.9 },
+  'eclairage': { prefix:'ECL', pu:50, section:1.5, ku:0.9 },
+  'éclairage intérieur': { prefix:'ECL', pu:50, section:1.5, ku:0.9 },
+  'eclairage interieur': { prefix:'ECL', pu:50, section:1.5, ku:0.9 },
+  'lum': { prefix:'ECL', pu:50, section:1.5, ku:0.9 },
+  'lumière': { prefix:'ECL', pu:50, section:1.5, ku:0.9 },
+  'luminaire': { prefix:'ECL', pu:50, section:1.5, ku:0.9 },
+  'led': { prefix:'ECL', pu:50, section:1.5, ku:0.9 },
+  'spot': { prefix:'ECL', pu:35, section:1.5, ku:0.9 },
+  'spot led': { prefix:'ECL', pu:35, section:1.5, ku:0.9 },
+  'ruban led': { prefix:'ECL', pu:50, section:1.5, ku:0.9 },
+  'bande led': { prefix:'ECL', pu:50, section:1.5, ku:0.9 },
+  'reglette': { prefix:'ECL', pu:50, section:1.5, ku:0.9 },
+  'lustre': { prefix:'ECL', pu:100, section:1.5, ku:0.9 },
 
   // ============================================================
-  // 2. ÉCLAIRAGE EXTÉRIEUR (EECL)
+  // 2. ÉCLAIRAGE EXTÉRIEUR (EECL) — puissance par point
   // ============================================================
-  'éclairage extérieur': { prefix:'EECL', pu:600, section:1.5, ku:0.9 },
-  'eclairage exterieur': { prefix:'EECL', pu:600, section:1.5, ku:0.9 },
-  'éclairage externe': { prefix:'EECL', pu:600, section:1.5, ku:0.9 },
-  'eclairage externe': { prefix:'EECL', pu:600, section:1.5, ku:0.9 },
-  'éclairage jardin': { prefix:'EECL', pu:500, section:1.5, ku:0.9 },
-  'eclairage jardin': { prefix:'EECL', pu:500, section:1.5, ku:0.9 },
-  'éclairage cour': { prefix:'EECL', pu:400, section:1.5, ku:0.9 },
-  'eclairage cour': { prefix:'EECL', pu:400, section:1.5, ku:0.9 },
-  'éclairage parking': { prefix:'EECL', pu:800, section:1.5, ku:0.9 },
-  'eclairage parking': { prefix:'EECL', pu:800, section:1.5, ku:0.9 },
-  'éclairage façade': { prefix:'EECL', pu:500, section:1.5, ku:0.9 },
-  'eclairage facade': { prefix:'EECL', pu:500, section:1.5, ku:0.9 },
-  'lampadaire': { prefix:'EECL', pu:400, section:1.5, ku:0.9 },
-  'projecteur extérieur': { prefix:'EECL', pu:600, section:1.5, ku:0.9 },
-  'projecteur exterieur': { prefix:'EECL', pu:600, section:1.5, ku:0.9 },
+  'éclairage extérieur': { prefix:'EECL', pu:60, section:1.5, ku:0.9 },
+  'eclairage exterieur': { prefix:'EECL', pu:60, section:1.5, ku:0.9 },
+  'éclairage externe': { prefix:'EECL', pu:60, section:1.5, ku:0.9 },
+  'eclairage externe': { prefix:'EECL', pu:60, section:1.5, ku:0.9 },
+  'éclairage jardin': { prefix:'EECL', pu:50, section:1.5, ku:0.9 },
+  'eclairage jardin': { prefix:'EECL', pu:50, section:1.5, ku:0.9 },
+  'éclairage cour': { prefix:'EECL', pu:50, section:1.5, ku:0.9 },
+  'eclairage cour': { prefix:'EECL', pu:50, section:1.5, ku:0.9 },
+  'éclairage parking': { prefix:'EECL', pu:80, section:1.5, ku:0.9 },
+  'eclairage parking': { prefix:'EECL', pu:80, section:1.5, ku:0.9 },
+  'éclairage façade': { prefix:'EECL', pu:60, section:1.5, ku:0.9 },
+  'eclairage facade': { prefix:'EECL', pu:60, section:1.5, ku:0.9 },
+  'lampadaire': { prefix:'EECL', pu:80, section:1.5, ku:0.9 },
+  'projecteur extérieur': { prefix:'EECL', pu:100, section:1.5, ku:0.9 },
+  'projecteur exterieur': { prefix:'EECL', pu:100, section:1.5, ku:0.9 },
 
   // ============================================================
-  // 3. PRISES DE COURANT (PC)
+  // 3. PRISES DE COURANT (PC) — 200 W / point, référence BICIG
   // ============================================================
-  'prise': { prefix:'PC', pu:3000, section:2.5, ku:0.5 },
-  'prises': { prefix:'PC', pu:3000, section:2.5, ku:0.5 },
-  'prise étanche': { prefix:'PC', pu:2000, section:2.5, ku:0.5 },
-  'prise etanche': { prefix:'PC', pu:2000, section:2.5, ku:0.5 },
+  'prise': { prefix:'PC', pu:200, section:2.5, ku:0.5 },
+  'prises': { prefix:'PC', pu:200, section:2.5, ku:0.5 },
+  'prise étanche': { prefix:'PC', pu:200, section:2.5, ku:0.5 },
+  'prise etanche': { prefix:'PC', pu:200, section:2.5, ku:0.5 },
   'prise rj45': { prefix:'RJ', pu:50, section:1.5, ku:1 },
   'prise rj 45': { prefix:'RJ', pu:50, section:1.5, ku:1 },
   'prise téléphone': { prefix:'TEL', pu:50, section:1.5, ku:1 },
   'prise telephone': { prefix:'TEL', pu:50, section:1.5, ku:1 },
-  'prise ondulée': { prefix:'PCO', pu:2000, section:2.5, ku:0.7 },
-  'prise ondulee': { prefix:'PCO', pu:2000, section:2.5, ku:0.7 },
-  'prise extérieure': { prefix:'PCE', pu:2000, section:2.5, ku:0.5 },
-  'prise exterieure': { prefix:'PCE', pu:2000, section:2.5, ku:0.5 },
+  'prise ondulée': { prefix:'PCO', pu:200, section:2.5, ku:0.7 },
+  'prise ondulee': { prefix:'PCO', pu:200, section:2.5, ku:0.7 },
+  'prise extérieure': { prefix:'PCE', pu:200, section:2.5, ku:0.5 },
+  'prise exterieure': { prefix:'PCE', pu:200, section:2.5, ku:0.5 },
 
   // ============================================================
   // 4. CLIMATISATION (CLIM) — par puissance frigorifique (BTU/h)
+  // Calé sur une référence réelle (BICIG) : 2000 W pour 12000 BTU.
+  // Les autres tailles sont extrapolées proportionnellement
+  // (≈ 0,167 W/BTU) — seule la valeur 12000 BTU est directement vérifiée.
   // ============================================================
   'climatisation industrielle': { prefix:'CLIM', pu:8000, section:10, ku:0.8 },
   'clim industrielle': { prefix:'CLIM', pu:8000, section:10, ku:0.8 },
-  'clim 24000': { prefix:'CLIM', pu:6500, section:6, ku:0.8 },
-  '24000 btu': { prefix:'CLIM', pu:6500, section:6, ku:0.8 },
-  'clim 18000': { prefix:'CLIM', pu:5000, section:4, ku:0.8 },
-  '18000 btu': { prefix:'CLIM', pu:5000, section:4, ku:0.8 },
-  'clim 12000': { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
-  '12000 btu': { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
-  'clim 9000': { prefix:'CLIM', pu:2800, section:2.5, ku:0.8 },
-  '9000 btu': { prefix:'CLIM', pu:2800, section:2.5, ku:0.8 },
-  'climatisation': { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
-  'clim': { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
-  'climatiseur': { prefix:'CLIM', pu:3500, section:2.5, ku:0.8 },
-  'split': { prefix:'CLIM', pu:2500, section:2.5, ku:0.8 },
+  'clim 24000': { prefix:'CLIM', pu:4000, section:6, ku:0.8 },
+  '24000 btu': { prefix:'CLIM', pu:4000, section:6, ku:0.8 },
+  'clim 18000': { prefix:'CLIM', pu:3000, section:4, ku:0.8 },
+  '18000 btu': { prefix:'CLIM', pu:3000, section:4, ku:0.8 },
+  'clim 12000': { prefix:'CLIM', pu:2000, section:2.5, ku:0.8 },
+  '12000 btu': { prefix:'CLIM', pu:2000, section:2.5, ku:0.8 },
+  'clim 9000': { prefix:'CLIM', pu:1500, section:2.5, ku:0.8 },
+  '9000 btu': { prefix:'CLIM', pu:1500, section:2.5, ku:0.8 },
+  'climatisation': { prefix:'CLIM', pu:2000, section:2.5, ku:0.8 },
+  'clim': { prefix:'CLIM', pu:2000, section:2.5, ku:0.8 },
+  'climatiseur': { prefix:'CLIM', pu:2000, section:2.5, ku:0.8 },
+  'split': { prefix:'CLIM', pu:2000, section:2.5, ku:0.8 },
 
   // ============================================================
   // 5. CHAUFFAGE / EAU CHAUDE / CUISSON
@@ -1160,6 +1420,7 @@ const EQUIPEMENTS = {
   'imprimante': { prefix:'IMP', pu:1000, section:1.5, ku:0.5 },
   'photocopieur': { prefix:'PHO', pu:1500, section:2.5, ku:0.5 },
   'ordinateur': { prefix:'INFO', pu:300, section:1.5, ku:0.7 },
+  'armoire informatique': { prefix:'INFO', pu:2000, section:4, ku:0.8 },
 
   // ============================================================
   // 9. SÉCURITÉ / DIVERS
@@ -1181,8 +1442,8 @@ const EQUIPEMENTS = {
   'réfrigérateur': { prefix:'REF', pu:500, section:1.5, ku:0.7 },
   'refrigerateur': { prefix:'REF', pu:500, section:1.5, ku:0.7 },
   'frigo': { prefix:'REF', pu:500, section:1.5, ku:0.7 },
-  'machine à laver': { prefix:'ML', pu:2200, section:2.5, ku:0.7 },
-  'machine a laver': { prefix:'ML', pu:2200, section:2.5, ku:0.7 },
+  'machine à laver': { prefix:'LL', pu:2200, section:2.5, ku:0.7 },
+  'machine a laver': { prefix:'LL', pu:2200, section:2.5, ku:0.7 },
   'lave-linge': { prefix:'LL', pu:2200, section:2.5, ku:0.7 },
   'lave linge': { prefix:'LL', pu:2200, section:2.5, ku:0.7 },
   'sèche-linge': { prefix:'SL', pu:2500, section:2.5, ku:0.7 },
@@ -1258,6 +1519,23 @@ function renderBilan(){
     `;
     tbody.appendChild(tr);
   });
+  let _bilanRecalcTimer = null;
+  function scheduleBilanRecalc(){
+    // Les recalculs (totaux, plan de protection par famille, légende) reconstruisent
+    // plusieurs blocs entiers du DOM. Les faire sur CHAQUE frappe est trop lourd sur
+    // mobile (clavier numérique tactile) : le thread JS se bloque assez longtemps
+    // pour que le navigateur perde des frappes rapides (l'utilisateur a l'impression
+    // que la saisie « s'arrête » après 1-2 chiffres). On les regroupe donc avec un
+    // léger différé, tout en gardant les cellules P.installée/P.absorbée de la ligne
+    // mises à jour instantanément (ça, c'est peu coûteux).
+    clearTimeout(_bilanRecalcTimer);
+    _bilanRecalcTimer = setTimeout(()=>{
+      computeBilanTotals();
+      if(typeof renderDepartsLegend==='function') renderDepartsLegend();
+      if(typeof updateSuggestedSections==='function') updateSuggestedSections();
+    }, 220);
+  }
+
   tbody.querySelectorAll('input').forEach(inp=>{
     inp.addEventListener('input', e=>{
       const id = Number(e.target.dataset.id);
@@ -1295,7 +1573,7 @@ function renderBilan(){
 
       // Ne PAS reconstruire tout le tableau ici (ça ferait perdre le focus/curseur
       // pendant la saisie). On met juste à jour les cellules calculées de CETTE ligne,
-      // et les totaux/légende ailleurs sur la page.
+      // immédiatement — le reste (totaux/légende/plan de protection) est différé.
       const tr = e.target.closest('tr');
       if(tr){
         const pInstallee = row.pu * row.qte;
@@ -1305,6 +1583,12 @@ function renderBilan(){
         if(cellInstallee) cellInstallee.textContent = pInstallee.toLocaleString('fr-FR');
         if(cellAbsorbee) cellAbsorbee.textContent = pAbsorbee.toLocaleString('fr-FR');
       }
+      scheduleBilanRecalc();
+    });
+    // Au blur (perte de focus, changement de champ), on force le recalcul immédiat
+    // pour être sûr que tout est à jour même si le différé n'a pas eu le temps de jouer.
+    inp.addEventListener('blur', ()=>{
+      clearTimeout(_bilanRecalcTimer);
       computeBilanTotals();
       if(typeof renderDepartsLegend==='function') renderDepartsLegend();
       if(typeof updateSuggestedSections==='function') updateSuggestedSections();
@@ -1358,7 +1642,8 @@ function classifyDifferential(nom){
   if(n.includes('photovolta') || n.includes('pv') || n.includes('onduleur') || n.includes('recharge') || n.includes('irve') || n.includes('borne') || n.includes('data center')){
     return {type:'B', reason:'onduleur / production DC'};
   }
-  if(n.includes('clim') || n.includes('variateur') || n.includes('vitesse') || n.includes('compresseur') || n.includes('chambre froide')){
+  if(n.includes('clim') || n.includes('variateur') || n.includes('vitesse') || n.includes('compresseur') || n.includes('chambre froide')
+     || n.includes('ventilo') || n.includes('convecteur') || n.includes('vrv') || n.includes('vrf') || n.includes('cassette') || n.includes('gainable')){
     return {type:'F', reason:'moteur à vitesse variable'};
   }
   if(n.includes('prise') || n.includes('lave') || n.includes('four') || n.includes('plaque') || n.includes('cuisson')
@@ -1371,6 +1656,48 @@ function classifyDifferential(nom){
     return {type:'A', reason:'récepteur électronique / à courants dérivés'};
   }
   return {type:'AC', reason:'circuit résistif simple (éclairage...)'};
+}
+
+/* ---------- Classification automatique par famille fonctionnelle (NF C 15-100) ----------
+   Un DDR de tête est affecté par famille (et non plus par simple tranche de puissance),
+   conformément à la pratique normative : on sépare les circuits par usage pour limiter
+   les déclenchements intempestifs groupés (éclairage isolé des prises, clim isolée, etc.) */
+const FAMILIES = {
+  eclairage:      { label:'Éclairage',                         order:1 },
+  prises:         { label:'Prises de courant',                 order:2 },
+  climatisation:  { label:'Climatisation / VMC',                order:3 },
+  moteurs:        { label:'Moteurs / Automatismes',            order:4 },
+  specialise:     { label:'Circuits spécialisés (cuisson, chauffe-eau...)', order:5 },
+  info_pv:        { label:'Informatique / PV / Recharge',      order:6 },
+  securite:       { label:'Sécurité / Communication',          order:7 },
+  divers:         { label:'Divers / Réserve',                  order:8 }
+};
+
+function classifyFamily(nom){
+  const n = (nom||'').toLowerCase();
+  if(n.includes('éclairage') || n.includes('eclairage') || n.includes('lampe') || n.includes('luminaire')
+     || n.includes('spot') || n.includes('applique') || n.includes('réglette') || n.includes('reglette')
+     || n.includes('néon') || n.includes('neon') || n.includes('hublot') || n.includes('suspension')) return 'eclairage';
+  if(n.includes('prise')) return 'prises';
+  if(n.includes('clim') || n.includes('vmc') || n.includes('ventilat') || n.includes('ventilo')
+     || n.includes('convecteur') || n.includes('vrv') || n.includes('vrf') || n.includes('split')
+     || n.includes('cassette') || n.includes('gainable') || n.includes('rafraîch') || n.includes('rafraich')
+     || n.includes('extracteur') || n.includes('caisson') || n.includes('centrale de traitement')
+     || n.includes('cta')) return 'climatisation';
+  if(n.includes('moteur') || n.includes('pompe') || n.includes('ascenseur') || n.includes('compresseur')
+     || n.includes('monte-charge') || n.includes('monte charge') || n.includes('convoyeur')
+     || n.includes('portail') || n.includes('volet')) return 'moteurs';
+  if(n.includes('four') || n.includes('plaque') || n.includes('cuisson') || n.includes('chauffe')
+     || n.includes('cumulus') || n.includes('lave') || n.includes('congél') || n.includes('frigo')
+     || n.includes('réfrigér') || n.includes('refriger')) return 'specialise';
+  if(n.includes('photovolta') || n.includes('pv') || n.includes('onduleur') || n.includes('recharge')
+     || n.includes('irve') || n.includes('borne') || n.includes('data center') || n.includes('informatique')
+     || n.includes('ordinateur') || n.includes('serveur') || n.includes('chargeur') || n.includes('imprimante')
+     || n.includes('photocopieur')) return 'info_pv';
+  if(n.includes('groupe électrogène') || n.includes('groupe electrogene') || n.includes('alarme')
+     || n.includes('incendie') || n.includes('détection') || n.includes('detection') || n.includes('interphone')
+     || n.includes('caméra') || n.includes('camera') || n.includes('sonorisation')) return 'securite';
+  return 'divers';
 }
 
 function pickCourbe(rows){
@@ -1388,29 +1715,140 @@ function pickPouvoirCoupure(pInstalleeKw){
   if(pInstalleeKw > 30) return 10;
   return 6;
 }
+
+// Découpe une famille trop chargée en plusieurs DDR de la même famille (limite pratique
+// d'un DDR modulaire courant ~63A, on vise ~14 kW/230V par tranche pour rester sur du matériel standard)
+function chunkRowsByPower(rows, maxKwPerChunk){
+  const chunks = [];
+  let current = [], currentKw = 0;
+  rows.forEach(r=>{
+    const rKw = (r.pu*r.qte)/1000;
+    if(current.length>0 && currentKw+rKw > maxKwPerChunk){
+      chunks.push(current); current = []; currentKw = 0;
+    }
+    current.push(r); currentKw += rKw;
+  });
+  if(current.length) chunks.push(current);
+  return chunks;
+}
+
 function computeDdrGroups(rows, regime, tension){
-  const pTotalKw = rows.reduce((s,r)=>s+r.pu*r.qte,0)/1000;
-  const nbGroupes = Math.max(1, Math.ceil(pTotalKw / 20)); // ~20 kW par groupe, convention pratique
-  const parGroupe = Math.ceil(rows.length / nbGroupes) || 1;
-  const groupes = [];
-  for(let i=0;i<nbGroupes;i++){
-    const sousEnsemble = rows.slice(i*parGroupe, (i+1)*parGroupe);
-    if(sousEnsemble.length===0) continue;
+  const MAX_KW_PAR_DDR = 14; // ~63A sous 230V — au-delà, on scinde la famille en plusieurs DDR
+  const SEUIL_DDR_DEDIE = 3;     // > ce nombre de départs dans une famille : DDR dédié partagé pour la famille
+  const SEUIL_DDR_INDIVIDUEL = 8; // > ce nombre de départs dans une famille : chaque départ a son propre différentiel individuel
+  const typePriority = {B:4,F:3,A:2,AC:1};
+
+  function buildGroup(sousEnsemble, label, idx, individuel){
     const pGroupeKw = sousEnsemble.reduce((s,r)=>s+r.pu*r.qte,0)/1000;
     const iGroupe = (pGroupeKw*1000)/230;
     const diffTypes = sousEnsemble.map(r=>classifyDifferential(r.nom).type);
-    const typePriority = {B:4,F:3,A:2,AC:1};
     const typeGroupe = diffTypes.reduce((a,b)=>typePriority[b]>typePriority[a]?b:a, 'AC');
-    groupes.push({
-      index:i+1,
+    return {
+      index: idx,
+      familyLabel: label,
       calibre: pickBreaker(iGroupe),
       type: typeGroupe,
       sensibilite: pGroupeKw>50 ? '300 mA (+30 mA en aval)' : '30 mA',
       poles: regime==='tri' ? 'Tétrapolaire (4P)' : 'Bipolaire (2P)',
+      rows: sousEnsemble,
+      individuel: !!individuel, // true = différentiel individuel par départ (pas de DDR de tête partagé)
       departsAssocies: sousEnsemble.map(r=>r.repere||'-').join(', ')
+    };
+  }
+
+  const byFamily = {};
+  rows.forEach(r=>{
+    const fam = classifyFamily(r.nom);
+    (byFamily[fam] = byFamily[fam] || []).push(r);
+  });
+
+  const familyOrder = Object.keys(FAMILIES).sort((a,b)=>FAMILIES[a].order-FAMILIES[b].order);
+  const groupes = [];
+  let idx = 1;
+
+  // Niveau 1 — protection générale : familles trop petites (≤ SEUIL_DDR_DEDIE départs) pour
+  // justifier un DDR dédié restent regroupées sous une protection commune de tête.
+  const rowsProtectionGenerale = [];
+  familyOrder.forEach(fam=>{
+    const liste = byFamily[fam];
+    if(liste && liste.length>0 && liste.length<=SEUIL_DDR_DEDIE) rowsProtectionGenerale.push(...liste);
+  });
+  if(rowsProtectionGenerale.length>0){
+    chunkRowsByPower(rowsProtectionGenerale, MAX_KW_PAR_DDR).forEach((chunk, ci, all)=>{
+      const suffixe = all.length>1 ? ` (${ci+1}/${all.length})` : '';
+      groupes.push(buildGroup(chunk, 'Protection générale' + suffixe, idx++));
     });
   }
+
+  // Niveau 2 — protections dédiées : familles entre SEUIL_DDR_DEDIE+1 et SEUIL_DDR_INDIVIDUEL
+  // départs, chacune sur un DDR de tête partagé (avec calibre et type adaptés à son usage).
+  familyOrder.forEach(fam=>{
+    const liste = byFamily[fam];
+    if(!liste || liste.length<=SEUIL_DDR_DEDIE || liste.length>SEUIL_DDR_INDIVIDUEL) return;
+    const chunks = chunkRowsByPower(liste, MAX_KW_PAR_DDR);
+    chunks.forEach((chunk, ci)=>{
+      const suffixe = chunks.length>1 ? ` (${ci+1}/${chunks.length})` : '';
+      groupes.push(buildGroup(chunk, FAMILIES[fam].label + suffixe, idx++));
+    });
+  });
+
+  // Niveau 3 — protection individuelle : au-delà de SEUIL_DDR_INDIVIDUEL départs dans une même
+  // famille (ex : 24 unités de climatisation dans un bâtiment de plusieurs pièces), un DDR de
+  // tête unique ferait chuter TOUS les départs de la famille au moindre défaut. Chaque départ
+  // reçoit alors son propre différentiel individuel (disjoncteur différentiel combiné, type RCBO).
+  familyOrder.forEach(fam=>{
+    const liste = byFamily[fam];
+    if(!liste || liste.length<=SEUIL_DDR_INDIVIDUEL) return;
+    liste.forEach(row=>{
+      groupes.push(buildGroup([row], `${FAMILIES[fam].label} — ${row.repere||'départ'} (différentiel individuel)`, idx++, true));
+    });
+  });
+
   return groupes;
+}
+
+/* ---------- Plan de protection unique, source de vérité pour le panneau de recommandations ET le générateur de schéma ---------- */
+function computeProtectionPlan(rows, totals){
+  const typePriority = {B:4, F:3, A:2, AC:1};
+  const typeLabels = {AC:'Type AC', A:'Type A', F:'Type F', B:'Type B'};
+  let maxType = 'AC';
+  const typesUsed = new Set();
+
+  const perRow = rows.map(r=>{
+    const pInstallee = r.pu*r.qte;
+    const ibDep = pInstallee / 230; // hypothèse : départ monophasé 230V
+    const calibre = pickBreaker(ibDep);
+    const diff = classifyDifferential(r.nom);
+    const famKey = classifyFamily(r.nom);
+    typesUsed.add(diff.type);
+    if(typePriority[diff.type] > typePriority[maxType]) maxType = diff.type;
+    return { row:r, ibDep, calibre, diffType:diff.type, diffReason:diff.reason, familyKey:famKey, familyLabel: FAMILIES[famKey].label };
+  });
+
+  // Disjoncteur de tête (AGCP) suggéré à partir du courant d'emploi global
+  const ibTete = totals.courant;
+  const calibreTete = pickBreaker(ibTete);
+  const courbeTete = pickCourbe(rows);
+  const pdcTete = pickPouvoirCoupure(totals.pInstalleeTotal/1000);
+  const polesTete = totals.regime==='tri' ? 'Tétrapolaire (4P)' : 'Bipolaire (2P)';
+  const refTete = `MCB-${calibreTete}-${courbeTete}-${totals.regime==='tri'?'4P':'2P'}`;
+
+  // Parafoudre : Gabon = zone à fort niveau kéraunique, recommandation systématique au-delà de 10 kW
+  const pKw = totals.pInstalleeTotal/1000;
+  let parafoudre = null;
+  if(pKw > 10){
+    parafoudre = {
+      type: pKw>50 ? 'Type 1 + Type 2' : 'Type 2',
+      niveau: pKw>50 ? '1.2 – 1.8 kV' : '1.5 kV',
+      poles: totals.regime==='tri' ? 'Tripolaire (3P)' : 'Monopolaire (1P)',
+      section: totals.regime==='tri' ? '≥ 16 mm²' : '≥ 10 mm²'
+    };
+  }
+
+  const typesListStr = [...typesUsed].sort((a,b)=>typePriority[b]-typePriority[a]).map(t=>typeLabels[t]).join(', ');
+  const ddrGroups = computeDdrGroups(rows, totals.regime, totals.tension);
+
+  return { perRow, calibreTete, courbeTete, pdcTete, polesTete, refTete, parafoudre, maxType, typeLabels, typesListStr, ddrGroups };
 }
 
 function renderProtectionRecommendations(totals){
@@ -1423,71 +1861,37 @@ function renderProtectionRecommendations(totals){
     summary.innerHTML = '<div class="hint" style="padding:8px;">Ajoutez des récepteurs au bilan pour obtenir des suggestions.</div>';
     const ddrBox = document.getElementById('protection-ddr-groups');
     if(ddrBox) ddrBox.innerHTML = '';
+    window._protectionPlan = null;
     return;
   }
 
-  const typePriority = {B:4, F:3, A:2, AC:1};
-  let maxType = 'AC';
-  const typesUsed = new Set();
-  const polesDepart = totals.regime==='tri' ? 'Tétrapolaire (4P)' : 'Bipolaire (2P)';
+  const plan = computeProtectionPlan(bilanRows, totals);
+  window._protectionPlan = plan;
 
-  const rowsHtml = bilanRows.map(r=>{
-    const pInstallee = r.pu*r.qte;
-    const ibDep = pInstallee / 230; // hypothèse : départ monophasé 230V
-    const calibre = pickBreaker(ibDep);
-    const diff = classifyDifferential(r.nom);
-    typesUsed.add(diff.type);
-    if(typePriority[diff.type] > typePriority[maxType]) maxType = diff.type;
-    return `<tr>
-      <td class="num" style="color:var(--forest); font-weight:700;">${r.repere||'-'}</td>
-      <td>${r.nom}</td>
-      <td class="num">${ibDep.toFixed(1)}</td>
-      <td class="num">${calibre} A</td>
-      <td class="num">Type ${diff.type}</td>
-    </tr>`;
-  }).join('');
-  tbody.innerHTML = rowsHtml;
-
-  // Disjoncteur de tête suggéré à partir du courant d'emploi global (Ib déjà calculé)
-  const ibTete = totals.courant;
-  const calibreTete = pickBreaker(ibTete);
-  const courbeTete = pickCourbe(bilanRows);
-  const pdcTete = pickPouvoirCoupure(totals.pInstalleeTotal/1000);
-  const polesTete = totals.regime==='tri' ? 'Tétrapolaire (4P)' : 'Bipolaire (2P)';
-  const refTete = `MCB-${calibreTete}-${courbeTete}-${totals.regime==='tri'?'4P':'2P'}`;
-
-  // Parafoudre : Gabon = zone à fort niveau kéraunique, recommandation systématique
-  const pKw = totals.pInstalleeTotal/1000;
-  let parafoudre = null;
-  if(pKw > 10){
-    parafoudre = {
-      type: pKw>50 ? 'Type 1 + Type 2' : 'Type 2',
-      niveau: pKw>50 ? '1.2 – 1.8 kV' : '1.5 kV',
-      poles: totals.regime==='tri' ? 'Tripolaire (3P)' : 'Monopolaire (1P)',
-      section: totals.regime==='tri' ? '≥ 16 mm²' : '≥ 10 mm²'
-    };
-  }
-
-  const typeLabels = {AC:'Type AC', A:'Type A', F:'Type F', B:'Type B'};
-  const typesListStr = [...typesUsed].sort((a,b)=>typePriority[b]-typePriority[a]).map(t=>typeLabels[t]).join(', ');
+  tbody.innerHTML = plan.perRow.map(pr=>`<tr>
+      <td class="num" style="color:var(--forest); font-weight:700;">${pr.row.repere||'-'}</td>
+      <td>${pr.row.nom}</td>
+      <td>${pr.familyLabel}</td>
+      <td class="num">${pr.ibDep.toFixed(1)}</td>
+      <td class="num">${pr.calibre} A</td>
+      <td class="num">Type ${pr.diffType}</td>
+    </tr>`).join('');
 
   summary.innerHTML = `
-    <div class="total-card"><div class="lbl">Disjoncteur de tête suggéré</div><div class="val">${calibreTete} <span>A</span></div><div class="hint" style="margin-top:4px;">Courbe ${courbeTete} · ${pdcTete} kA · ${polesTete}<br><span style="font-family:'IBM Plex Mono'; font-size:10px;">${refTete}</span></div></div>
-    <div class="total-card"><div class="lbl">Différentiel(s) le(s) plus exigeant(s)</div><div class="val" style="font-size:16px;">${typeLabels[maxType]}</div></div>
-    <div class="total-card"><div class="lbl">Types différentiels nécessaires</div><div class="val" style="font-size:13px; line-height:1.4;">${typesListStr}</div></div>
-    <div class="total-card"><div class="lbl">Parafoudre recommandé</div>${parafoudre ? `<div class="val" style="font-size:16px;">${parafoudre.type}</div><div class="hint" style="margin-top:4px;">Niveau ${parafoudre.niveau} · ${parafoudre.poles}<br>Section câble : ${parafoudre.section}</div>` : `<div class="val" style="font-size:13px; color:var(--ink-soft);">Non nécessaire (< 10 kW)</div>`}</div>
+    <div class="total-card"><div class="lbl">Disjoncteur de tête suggéré (AGCP)</div><div class="val">${plan.calibreTete} <span>A</span></div><div class="hint" style="margin-top:4px;">Courbe ${plan.courbeTete} · ${plan.pdcTete} kA · ${plan.polesTete}<br><span style="font-family:'IBM Plex Mono'; font-size:10px;">${plan.refTete}</span></div></div>
+    <div class="total-card"><div class="lbl">Différentiel(s) le(s) plus exigeant(s)</div><div class="val" style="font-size:16px;">${plan.typeLabels[plan.maxType]}</div></div>
+    <div class="total-card"><div class="lbl">Types différentiels nécessaires</div><div class="val" style="font-size:13px; line-height:1.4;">${plan.typesListStr}</div></div>
+    <div class="total-card"><div class="lbl">Parafoudre recommandé</div>${plan.parafoudre ? `<div class="val" style="font-size:16px;">${plan.parafoudre.type}</div><div class="hint" style="margin-top:4px;">Niveau ${plan.parafoudre.niveau} · ${plan.parafoudre.poles}<br>Section câble : ${plan.parafoudre.section}</div>` : `<div class="val" style="font-size:13px; color:var(--ink-soft);">Non nécessaire (&lt; 10 kW)</div>`}</div>
   `;
 
-  // Répartition en groupes de DDR (30 mA), pratique courante au-delà d'un seul groupe
-  const ddrGroups = computeDdrGroups(bilanRows, totals.regime, totals.tension);
   const ddrBox = document.getElementById('protection-ddr-groups');
   if(ddrBox){
     ddrBox.innerHTML = `
-      <div class="hint" style="margin:14px 0 8px 0; font-weight:600; color:var(--forest);">Répartition suggérée en groupes de DDR (${ddrGroups.length} groupe${ddrGroups.length>1?'s':''})</div>
+      <div class="hint" style="margin:14px 0 8px 0; font-weight:600; color:var(--forest);">Répartition à trois paliers (${plan.ddrGroups.length} groupe${plan.ddrGroups.length>1?'s':''}) — « Protection générale » (≤3 départs/famille) → DDR dédié partagé (4 à 8 départs) → différentiel individuel par départ (&gt;8 départs, un déclenchement ne coupe alors qu'un seul circuit)</div>
       <div class="totals-grid">
-        ${ddrGroups.map(g=>`
+        ${plan.ddrGroups.map(g=>`
           <div class="total-card">
-            <div class="lbl">DDR n°${g.index}</div>
+            <div class="lbl">DDR${g.index} — ${g.familyLabel}</div>
             <div class="val" style="font-size:17px;">${g.calibre} A</div>
             <div class="hint" style="margin-top:2px;">Type ${g.type} · ${g.sensibilite}<br>${g.poles}<br>Départs : ${g.departsAssocies}</div>
           </div>
@@ -1663,6 +2067,10 @@ document.getElementById('schema-legend-toggle').addEventListener('click', ()=>{
   container.style.display = willShow ? 'block' : 'none';
   if(willShow) renderDepartsLegend();
 });
+document.getElementById('schema-norms-toggle').addEventListener('click', ()=>{
+  const container = document.getElementById('schema-norms-container');
+  container.style.display = (container.style.display === 'none') ? 'block' : 'none';
+});
 ['bilan-ks','bilan-cosphi','bilan-tension','bilan-regime'].forEach(id=>{
   document.getElementById(id).addEventListener('input', ()=>{ computeBilanTotals(); if(typeof renderDepartsLegend==='function') renderDepartsLegend(); });
   document.getElementById(id).addEventListener('change', ()=>{ computeBilanTotals(); if(typeof renderDepartsLegend==='function') renderDepartsLegend(); });
@@ -1674,96 +2082,166 @@ bilanAddRow({nom:'Climatisation', pu:2500, qte:2, ku:0.8, section:2.5});
 
 document.getElementById('bilan-export').addEventListener('click', ()=>{
   if(!pdfLibsReady()) return;
-  const { jsPDF } = window.jspdf;
-  const fmt = getExportFormat();
-  const doc = new jsPDF({orientation:fmt.orientation, unit:'mm', format:fmt.format});
-  const pageW = doc.internal.pageSize.getWidth();
-  const projet = document.getElementById('bilan-projet').value || 'Sans titre';
-  const indice = document.getElementById('bilan-indice').value || '-';
-  const date = document.getElementById('bilan-date').value || '';
-  const auteur = document.getElementById('bilan-auteur').value || '';
+  try{
+    const { jsPDF } = window.jspdf;
+    const fmt = getExportFormat();
+    const doc = new jsPDF({orientation:fmt.orientation, unit:'mm', format:fmt.format});
+    const pageW = doc.internal.pageSize.getWidth();
+    const projet = document.getElementById('bilan-projet').value || 'Sans titre';
+    const indice = document.getElementById('bilan-indice').value || '-';
+    const date = document.getElementById('bilan-date').value || '';
+    const auteur = document.getElementById('bilan-auteur').value || '';
 
-  doc.setFillColor(21,51,39);
-  doc.rect(0,0,pageW,16,'F');
-  doc.setTextColor(255,255,255);
-  doc.setFont('helvetica','bold'); doc.setFontSize(13);
-  doc.text('ELAM ÉNERGIE', 8, 10);
-  doc.setFont('helvetica','normal'); doc.setFontSize(9);
-  doc.text('Bilan de puissance', 8, 14.2);
-  doc.setFontSize(9);
-  doc.text(`Projet : ${projet}`, pageW/2+3, 8);
-  doc.text(`Indice : ${indice}    Date : ${date}    Dessiné par : ${auteur}`, pageW/2+3, 13);
+    doc.setFillColor(21,51,39);
+    doc.rect(0,0,pageW,16,'F');
+    doc.setTextColor(255,255,255);
+    doc.setFont('helvetica','bold'); doc.setFontSize(13);
+    doc.text('ELAM ÉNERGIE', 8, 10);
+    doc.setFont('helvetica','normal'); doc.setFontSize(9);
+    doc.text('Bilan de puissance', 8, 14.2);
+    doc.setFontSize(9);
+    doc.text(`Projet : ${projet}`, pageW/2+3, 8);
+    doc.text(`Indice : ${indice}    Date : ${date}    Dessiné par : ${auteur}`, pageW/2+3, 13);
 
-  const body = bilanRows.map(r=>[
-    r.nom, r.pu.toLocaleString('fr-FR'), r.qte, r.ku,
-    (r.pu*r.qte).toLocaleString('fr-FR'), (r.pu*r.qte*r.ku).toLocaleString('fr-FR')
-  ]);
-  doc.autoTable({
-    startY:22,
-    head:[['Désignation','P. unitaire (W)','Qté','Ku','P. installée (W)','P. absorbée (W)']],
-    body,
-    theme:'grid',
-    headStyles:{fillColor:[21,51,39], textColor:255, fontStyle:'bold'},
-    styles:{font:'helvetica', fontSize:9, cellPadding:2},
-    margin:{left:8,right:8}
-  });
-
-  const t = window._bilanTotals;
-  let y = doc.lastAutoTable.finalY + 8;
-  const boxW = pageW - 16;
-  doc.setDrawColor(201,124,61);
-  doc.setFillColor(246,244,236);
-  doc.roundedRect(8, y, boxW, 24, 2, 2, 'FD');
-  doc.setTextColor(21,51,39);
-  doc.setFont('helvetica','bold'); doc.setFontSize(10);
-  const cols = [
-    ['P. installée', (t.pInstalleeTotal/1000).toFixed(2)+' kW'],
-    ['P. absorbée', (t.pAbsorbeeTotal/1000).toFixed(2)+' kW'],
-    [`P. foisonnée (Ks=${t.ks})`, (t.pFoisonnee/1000).toFixed(2)+' kW'],
-    [`S apparente (cosφ=${t.cosphi})`, (t.sApparente/1000).toFixed(2)+' kVA'],
-    [`Ib (${t.regime==='tri'?'triphasé':'monophasé'}, ${t.tension}V)`, t.courant.toFixed(1)+' A']
-  ];
-  const colW = boxW/cols.length;
-  cols.forEach((c,i)=>{
-    const cx = 14 + i*colW;
-    doc.setFontSize(7.5); doc.setTextColor(90,95,85); doc.setFont('helvetica','normal');
-    doc.text(c[0], cx, y+8);
-    doc.setFontSize(12); doc.setTextColor(21,51,39); doc.setFont('helvetica','bold');
-    doc.text(c[1], cx, y+16);
-  });
-
-  // Recommandations de protection
-  y += 24 + 8;
-  if(bilanRows.length>0){
-    const ibTete = t.courant;
-    const calibreTete = pickBreaker(ibTete);
-    const parafoudreIn = ibTete > 63 ? 40 : 20;
-    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(21,51,39);
-    doc.text('Recommandations de protection (indicatives)', 8, y);
-    y += 4;
-    const protBody = bilanRows.map(r=>{
-      const pInstallee = r.pu*r.qte;
-      const ibDep = pInstallee/230;
-      const diff = classifyDifferential(r.nom);
-      return [r.repere||'-', r.nom, ibDep.toFixed(1), pickBreaker(ibDep)+' A', 'Type '+diff.type];
+    const body = bilanRows.map(r=>[
+      r.nom, r.pu.toLocaleString('fr-FR'), r.qte, r.ku,
+      (r.pu*r.qte).toLocaleString('fr-FR'), (r.pu*r.qte*r.ku).toLocaleString('fr-FR')
+    ]);
+    drawSimpleTable(doc, {
+      startY:22,
+      head:[['Désignation','P. unitaire (W)','Qté','Ku','P. installée (W)','P. absorbée (W)']],
+      body,
+      headFill:[21,51,39],
+      fontSize:9,
+      cellPadding:2,
     });
-    doc.autoTable({
-      startY:y+3,
-      head:[['Repère','Désignation','Ib départ (A)','Disjoncteur suggéré','Différentiel suggéré']],
-      body:protBody,
-      theme:'grid',
-      headStyles:{fillColor:[21,51,39], textColor:255, fontStyle:'bold'},
-      styles:{font:'helvetica', fontSize:8.5, cellPadding:2},
-      margin:{left:8,right:8}
+
+    const t = window._bilanTotals || {pInstalleeTotal:0,pAbsorbeeTotal:0,pFoisonnee:0,sApparente:0,courant:0,ks:1,cosphi:0.85,tension:230,regime:'mono'};
+    let y = doc.lastAutoTable.finalY + 8;
+    const boxW = pageW - 16;
+    doc.setDrawColor(201,124,61);
+    doc.setFillColor(246,244,236);
+    doc.roundedRect(8, y, boxW, 24, 2, 2, 'FD');
+    doc.setTextColor(21,51,39);
+    doc.setFont('helvetica','bold'); doc.setFontSize(10);
+    const cols = [
+      ['P. installée', (t.pInstalleeTotal/1000).toFixed(2)+' kW'],
+      ['P. absorbée', (t.pAbsorbeeTotal/1000).toFixed(2)+' kW'],
+      [`P. foisonnée (Ks=${t.ks})`, (t.pFoisonnee/1000).toFixed(2)+' kW'],
+      [`S apparente (cosφ=${t.cosphi})`, (t.sApparente/1000).toFixed(2)+' kVA'],
+      [`Ib (${t.regime==='tri'?'triphasé':'monophasé'}, ${t.tension}V)`, t.courant.toFixed(1)+' A']
+    ];
+    const colW = boxW/cols.length;
+    cols.forEach((c,i)=>{
+      const cx = 14 + i*colW;
+      doc.setFontSize(7.5); doc.setTextColor(90,95,85); doc.setFont('helvetica','normal');
+      doc.text(c[0], cx, y+8);
+      doc.setFontSize(12); doc.setTextColor(21,51,39); doc.setFont('helvetica','bold');
+      doc.text(c[1], cx, y+16);
     });
-    let y2 = doc.lastAutoTable.finalY + 6;
-    doc.setFont('helvetica','italic'); doc.setFontSize(8); doc.setTextColor(90,95,85);
-    doc.text(`Disjoncteur de tête suggéré : ${calibreTete} A  —  Parafoudre recommandé : Type 2, In ${parafoudreIn} kA`, 8, y2);
-    doc.text('Calibres et types indicatifs — à valider par un calcul de sélectivité complet selon les normes en vigueur.', 8, y2+5);
+
+    // Recommandations de protection — même plan que le panneau interactif (familles + DDR)
+    y += 24 + 8;
+    if(bilanRows.length>0){
+      const plan = window._protectionPlan || computeProtectionPlan(bilanRows, t);
+      doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(21,51,39);
+      doc.text('Recommandations de protection (indicatives)', 8, y);
+      y += 4;
+      const protBody = plan.perRow.map(pr=>[
+        pr.row.repere||'-', pr.row.nom, pr.familyLabel, pr.ibDep.toFixed(1), pr.calibre+' A', 'Type '+pr.diffType
+      ]);
+      drawSimpleTable(doc, {
+        startY:y+3,
+        head:[['Repère','Désignation','Famille (auto)','Ib départ (A)','Disjoncteur suggéré','Différentiel suggéré']],
+        body:protBody,
+        headFill:[21,51,39],
+        fontSize:8,
+        cellPadding:2,
+      });
+      let y2 = doc.lastAutoTable.finalY + 8;
+      doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setTextColor(21,51,39);
+      doc.text('Répartition par DDR de tête (un différentiel par famille d\'usage)', 8, y2);
+      const ddrBody = plan.ddrGroups.map(g=>[g.familyLabel, g.calibre+' A', 'Type '+g.type, g.sensibilite, g.poles, g.departsAssocies]);
+      drawSimpleTable(doc, {
+        startY:y2+3,
+        head:[['Famille','Calibre','Type','Sensibilité','Pôles','Départs associés']],
+        body:ddrBody,
+        headFill:[201,124,61],
+        fontSize:8,
+        cellPadding:2,
+      });
+      let y3 = doc.lastAutoTable.finalY + 6;
+      doc.setFont('helvetica','italic'); doc.setFontSize(8); doc.setTextColor(90,95,85);
+      doc.text(`Disjoncteur de tête (AGCP) suggéré : ${plan.calibreTete} A, courbe ${plan.courbeTete}  —  Parafoudre : ${plan.parafoudre ? plan.parafoudre.type : 'non nécessaire (< 10 kW)'}`, 8, y3);
+      doc.text('Calibres et types indicatifs — à valider par un calcul de sélectivité complet selon les normes en vigueur.', 8, y3+5);
+    }
+
+    downloadPDF(doc, `Bilan_puissance_${projet.replace(/[^a-z0-9]+/gi,'_')||'ELAM'}.pdf`);
+  }catch(err){
+    alert("Impossible de générer le PDF du bilan.\n\nDétail technique : " + err.message + "\n\nVérifiez votre connexion internet, rechargez la page, puis réessayez.");
   }
-
-  downloadPDF(doc, `Bilan_puissance_${projet.replace(/[^a-z0-9]+/gi,'_')||'ELAM'}.pdf`);
 });
+
+/* =========================================================
+   CARTOUCHE STANDARD — format « dossier d'exécution »
+   (Affaire, Lot, Folio N°, Indice) — partagé par tous les
+   canevas (Schéma unifilaire, Implantation TGBT, Plan, Solaire, Chemin de câbles)
+========================================================= */
+function drawStandardCartouche(ctx, canvas, f){
+  f = f || {};
+  const affaire = f.affaire || f.projet || 'Sans titre affaire';
+  const titre = f.titre || '';
+  const lot = f.lot || 'ÉLECTRICITÉ';
+  const folioActuel = f.folioActuel || '1';
+  const folioTotal = f.folioTotal || '1';
+  const indice = f.indice || 'A';
+  const auteur = f.auteur || '-';
+  const date = f.date || '-';
+
+  const boxW = 460, boxH = 116;
+  const x0 = canvas.width - boxW - 10, y0 = canvas.height - boxH - 10;
+
+  ctx.save();
+  ctx.strokeStyle = FOREST; ctx.lineWidth = 1.4;
+  ctx.fillStyle = 'rgba(246,244,236,0.94)';
+  ctx.fillRect(x0,y0,boxW,boxH);
+  ctx.strokeRect(x0,y0,boxW,boxH);
+
+  // Bandeau 1 : marque + folio
+  ctx.beginPath(); ctx.moveTo(x0,y0+22); ctx.lineTo(x0+boxW,y0+22); ctx.stroke();
+  ctx.fillStyle = FOREST;
+  ctx.font = 'bold 13px "Space Grotesk", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('ELAM ÉNERGIE', x0+8, y0+15);
+  ctx.font = 'bold 10.5px "IBM Plex Mono", monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText(`FOLIO N° : ${folioActuel}/${folioTotal}`, x0+boxW-8, y0+15);
+
+  // Bandeau 2 : titre du plan + lot
+  ctx.beginPath(); ctx.moveTo(x0,y0+52); ctx.lineTo(x0+boxW,y0+52); ctx.stroke();
+  ctx.font = '10px "IBM Plex Mono", monospace';
+  ctx.fillStyle = INK; ctx.textAlign = 'left';
+  ctx.fillText((titre || 'Sans titre de plan').slice(0,54), x0+8, y0+34);
+  ctx.fillText('Lot : ' + lot.slice(0,50), x0+8, y0+46);
+
+  // Bandeau 3 : affaire
+  ctx.beginPath(); ctx.moveTo(x0,y0+78); ctx.lineTo(x0+boxW,y0+78); ctx.stroke();
+  ctx.font = 'bold 9.5px "IBM Plex Mono", monospace';
+  ctx.fillText('AFFAIRE :', x0+8, y0+60);
+  ctx.font = '10px "IBM Plex Mono", monospace';
+  ctx.fillText(affaire.slice(0,54), x0+8, y0+72);
+
+  // Bandeau 4 : date / auteur / indice
+  ctx.font = '9.5px "IBM Plex Mono", monospace';
+  ctx.fillText('Date : ' + date, x0+8, y0+92);
+  ctx.fillText('Dessiné par : ' + auteur, x0+8, y0+104);
+  ctx.textAlign = 'right';
+  ctx.font = '8.5px "IBM Plex Mono", monospace';
+  ctx.fillText('INDICE', x0+boxW-10, y0+88);
+  ctx.font = 'bold 16px "Space Grotesk", sans-serif';
+  ctx.fillText(indice, x0+boxW-10, y0+104);
+  ctx.restore();
+}
 
 /* =========================================================
    GENERIC CANVAS DIAGRAM EDITOR (used for schéma + plan)
@@ -1826,26 +2304,7 @@ function createEditor(canvas, symbolDefs, opts){
 
   function drawCartouche(){
     const f = opts.getCartouche ? opts.getCartouche() : {};
-    const boxW = 380, boxH = 66;
-    const x0 = canvas.width - boxW - 10, y0 = canvas.height - boxH - 10;
-    ctx.strokeStyle = FOREST; ctx.lineWidth = 1.4;
-    ctx.fillStyle = 'rgba(246,244,236,0.9)';
-    ctx.fillRect(x0,y0,boxW,boxH);
-    ctx.strokeRect(x0,y0,boxW,boxH);
-    ctx.beginPath(); ctx.moveTo(x0,y0+22); ctx.lineTo(x0+boxW,y0+22); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x0+250,y0+22); ctx.lineTo(x0+250,y0+boxH); ctx.stroke();
-    ctx.fillStyle = FOREST;
-    ctx.font = 'bold 13px "Space Grotesk", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText('ELAM ÉNERGIE', x0+8, y0+15);
-    ctx.font = '10px "IBM Plex Mono", monospace';
-    ctx.fillStyle = INK;
-    ctx.fillText((f.projet||'Sans titre').slice(0,42), x0+8, y0+35);
-    ctx.fillText('Dessiné par : ' + (f.auteur||'-'), x0+8, y0+48);
-    ctx.fillText('Date : ' + (f.date||'-'), x0+8, y0+60);
-    ctx.fillText('Indice', x0+258, y0+35);
-    ctx.font = 'bold 16px "Space Grotesk", sans-serif';
-    ctx.fillText((f.indice||'A'), x0+258, y0+56);
+    drawStandardCartouche(ctx, canvas, f);
   }
 
   function drawLegend(){
@@ -1990,7 +2449,11 @@ function createEditor(canvas, symbolDefs, opts){
       ctx.font = '11px "IBM Plex Mono", monospace';
       ctx.fillStyle = INK;
       ctx.textAlign = 'center';
-      if(el.type!=='texte') ctx.fillText(el.label, el.x, el.y + (el.h||60)/2 + 14);
+      if(el.type!=='texte'){
+        const lines = String(el.label||'').split('\n');
+        const baseY = el.y + (el.h||60)/2 + 14;
+        lines.forEach((ln,i)=> ctx.fillText(ln, el.x, baseY + i*12));
+      }
       if(el.id===state.selectedId){
         ctx.strokeStyle = COPPER; ctx.lineWidth = 1.6; ctx.setLineDash([4,3]);
         const w=el.w||60,h=el.h||60;
@@ -2111,8 +2574,9 @@ function createEditor(canvas, symbolDefs, opts){
     const {x,y} = toCanvasCoords(evt);
     const el = elementAt(x,y);
     if(el){
-      const val = prompt('Renommer :', el.label);
-      if(val!==null){ el.label = val; render(); }
+      const current = String(el.label||'').split('\n').join(' | ');
+      const val = prompt('Renommer (séparez plusieurs lignes avec « | », ex : ECL1 | 16A | DT40) :', current);
+      if(val!==null){ el.label = val.split('|').map(s=>s.trim()).filter(Boolean).join('\n'); render(); }
     }
   });
 
@@ -2142,14 +2606,17 @@ const schemaSymbols = {
     ctx.beginPath(); ctx.moveTo(el.x-6, el.y+10); ctx.lineTo(el.x+7, el.y-9); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(el.x, el.y+12); ctx.lineTo(el.x, el.y+28); ctx.stroke();
   }},
-  diff:{ w:44,h:60, defaultLabel:id=>'DDR'+id, draw:(ctx,el)=>{
+  diff:{ w:52,h:60, defaultLabel:id=>'DDR'+id, draw:(ctx,el)=>{
     ctx.strokeStyle=FOREST; ctx.lineWidth=2;
     ctx.beginPath(); ctx.moveTo(el.x, el.y-28); ctx.lineTo(el.x, el.y-12); ctx.stroke();
     ctx.strokeRect(el.x-9, el.y-12, 18, 24);
     ctx.beginPath(); ctx.moveTo(el.x-6, el.y+10); ctx.lineTo(el.x+7, el.y-9); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(el.x, el.y+12); ctx.lineTo(el.x, el.y+28); ctx.stroke();
-    ctx.font='9px sans-serif'; ctx.fillStyle=COPPER; ctx.textAlign='left';
-    ctx.fillText('Δ', el.x+12, el.y-2);
+    // Marqueur différentiel (tore de détection + repère Δ) — distingue le RCD du disjoncteur simple
+    ctx.strokeStyle=COPPER; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.arc(el.x+16, el.y-3, 8, 0, Math.PI*2); ctx.stroke();
+    ctx.font='bold 9px "IBM Plex Mono"'; ctx.fillStyle=COPPER; ctx.textAlign='center';
+    ctx.fillText('Δ', el.x+16, el.y);
   }},
   sectionneur:{ w:40,h:60, defaultLabel:id=>'S'+id, draw:(ctx,el)=>{
     ctx.strokeStyle=FOREST; ctx.lineWidth=2;
@@ -2163,6 +2630,19 @@ const schemaSymbols = {
     ctx.beginPath(); ctx.moveTo(el.x, el.y-28); ctx.lineTo(el.x, el.y-14); ctx.stroke();
     ctx.strokeRect(el.x-6, el.y-14, 12, 28);
     ctx.beginPath(); ctx.moveTo(el.x, el.y+14); ctx.lineTo(el.x, el.y+28); ctx.stroke();
+  }},
+  porte_fusible:{ w:34,h:64, defaultLabel:id=>`F${id}\nRM 10x38\n32A 690V`, draw:(ctx,el)=>{
+    // Cartouche cylindrique type RM32 / NH — porte-fusible avec percuteur (conforme relevés terrain)
+    ctx.strokeStyle=FOREST; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-30); ctx.lineTo(el.x, el.y-16); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(el.x-6, el.y-16); ctx.lineTo(el.x-6, el.y+16);
+    ctx.arc(el.x, el.y+16, 6, Math.PI, 0, true);
+    ctx.lineTo(el.x+6, el.y-16);
+    ctx.arc(el.x, el.y-16, 6, 0, Math.PI, true);
+    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x-6, el.y); ctx.lineTo(el.x+6, el.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+22); ctx.lineTo(el.x, el.y+34); ctx.stroke();
   }},
   tableau:{ w:70,h:50, defaultLabel:()=>'TGBT', draw:(ctx,el)=>{
     ctx.strokeStyle=FOREST; ctx.lineWidth=2.4;
@@ -2273,6 +2753,16 @@ const schemaSymbols = {
     ctx.strokeStyle=FOREST; ctx.lineWidth=2;
     ctx.strokeRect(el.x-16, el.y-14, 32, 22);
     ctx.beginPath(); ctx.moveTo(el.x-8,el.y+8); ctx.lineTo(el.x,el.y+18); ctx.lineTo(el.x+8,el.y+8); ctx.closePath(); ctx.stroke();
+  }},
+  reserve:{ w:40,h:60, defaultLabel:()=>'Réserve', draw:(ctx,el)=>{
+    ctx.strokeStyle=FOREST; ctx.lineWidth=1.6;
+    ctx.setLineDash([4,3]);
+    ctx.beginPath(); ctx.moveTo(el.x, el.y-28); ctx.lineTo(el.x, el.y-12); ctx.stroke();
+    ctx.strokeRect(el.x-9, el.y-12, 18, 24);
+    ctx.beginPath(); ctx.moveTo(el.x, el.y+12); ctx.lineTo(el.x, el.y+28); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font='16px "IBM Plex Mono"'; ctx.fillStyle=COPPER; ctx.textAlign='center';
+    ctx.fillText('?', el.x, el.y+4);
   }},
   texte:{ w:10,h:10, draw:(ctx,el)=>{
     ctx.font='12px "IBM Plex Mono"'; ctx.fillStyle=INK; ctx.textAlign='center';
@@ -2956,11 +3446,11 @@ function getSymbolsForMode(baseSymbols){
 /* ---------- Noms lisibles pour la légende automatique ---------- */
 const SYMBOL_LEGEND_NAMES = {
   source:'Arrivée réseau', transfo:'Transformateur', disjoncteur:'Disjoncteur', diff:'Disjoncteur différentiel',
-  sectionneur:'Sectionneur', fusible:'Fusible', tableau:'Tableau électrique', compteur:"Compteur d'énergie",
+  sectionneur:'Sectionneur', fusible:'Fusible', porte_fusible:'Porte-fusible cylindrique (RM32/NH)', tableau:'Tableau électrique', compteur:"Compteur d'énergie",
   moteur:'Départ moteur', terre:'Mise à la terre', contacteur:'Contacteur', relais_th:'Relais thermique',
   variateur:'Variateur de vitesse', inverseur:'Inverseur de source (ATS)', groupe_elec:'Groupe électrogène',
   parafoudre:'Parafoudre', condensateur:'Condensateur', onduleur_ups:'Onduleur / UPS', ampermetre:'Ampèremètre',
-  voltmetre:'Voltmètre', coffret:'Coffret de coupure', baes:'Éclairage de sécurité (BAES)',
+  voltmetre:'Voltmètre', coffret:'Coffret de coupure', baes:'Éclairage de sécurité (BAES)', reserve:'Réserve (emplacement libre)',
   prise:'Prise de courant 16A', prise_etanche:'Prise étanche', inter:'Interrupteur simple', va_et_vient:'Va-et-vient',
   inter_double:'Interrupteur double allumage', inter_double_vv:'Double allumage va-et-vient',
   lum_plafond:'Point lumineux plafond', applique:'Applique murale', hublot:'Hublot', suspension:'Suspension',
@@ -2986,7 +3476,11 @@ const schemaEditor = createEditor(document.getElementById('schema-canvas'), sche
   orthogonal:true,
   showLegend:true,
   getCartouche:()=>({
-    projet: document.getElementById('schema-projet').value,
+    affaire: document.getElementById('schema-projet').value,
+    titre: document.getElementById('schema-titre').value,
+    lot: document.getElementById('schema-lot').value,
+    folioActuel: document.getElementById('schema-folio').value,
+    folioTotal: document.getElementById('schema-folio-total').value,
     indice: document.getElementById('schema-indice').value,
     date: document.getElementById('schema-date').value,
     auteur: document.getElementById('schema-auteur').value
@@ -3026,6 +3520,588 @@ const cheminEditor = createEditor(document.getElementById('chemin-canvas'), chem
 
 const editorsByBoard = { schema: schemaEditor, plan: planEditor, solaire: solarEditor, chemin: cheminEditor };
 
+/* =========================================================
+   MODULE : IMPLANTATION TGBT
+   Généré à partir des appareils posés dans le Schéma unifilaire.
+========================================================= */
+/* =========================================================
+   CATALOGUE FABRICANT — Legrand XL³ 160
+   Données extraites du « Cahier d'atelier — Coffrets de
+   distribution XL³ 160 » (Legrand), pages 3, 19, 29 et 43.
+   Toutes les gammes XL³ 160 sont livrées en rangées de 24 modules.
+========================================================= */
+const CATALOGUE_LEGRAND_XL3_160 = {
+  label: 'Legrand XL³ 160',
+  modulesParRangee: 24,
+  gammes: {
+    legrand_xl3_isolant: {
+      label: 'Coffret isolant classe II',
+      profondeurInconnue: true,
+      tailles: [
+        { ref:'4 018 02', rangees:2, modules:48,  largeurMM:575, hauteurMM:450  },
+        { ref:'4 018 03', rangees:3, modules:72,  largeurMM:575, hauteurMM:600  },
+        { ref:'4 018 04', rangees:4, modules:96,  largeurMM:575, hauteurMM:750  },
+        { ref:'4 018 05', rangees:5, modules:120, largeurMM:575, hauteurMM:900  },
+        { ref:'4 018 06', rangees:6, modules:144, largeurMM:575, hauteurMM:1050 },
+      ]
+    },
+    legrand_xl3_metal: {
+      label: 'Coffret métal',
+      profondeurInconnue: true,
+      tailles: [
+        { ref:'0 200 02', rangees:2, modules:48,  largeurMM:575, hauteurMM:450  },
+        { ref:'0 200 03', rangees:3, modules:72,  largeurMM:575, hauteurMM:600  },
+        { ref:'0 200 04', rangees:4, modules:96,  largeurMM:575, hauteurMM:750  },
+        { ref:'0 200 05', rangees:5, modules:120, largeurMM:575, hauteurMM:900  },
+        { ref:'0 200 06', rangees:6, modules:144, largeurMM:575, hauteurMM:1050 },
+      ]
+    },
+    legrand_xl3_encastre: {
+      label: 'Coffret encastré',
+      tailles: [
+        { ref:'0 200 13', rangees:3, modules:72,  largeurMM:670, hauteurMM:695,  profondeurEncastrementMM:640  },
+        { ref:'0 200 14', rangees:4, modules:96,  largeurMM:670, hauteurMM:845,  profondeurEncastrementMM:790  },
+        { ref:'0 200 15', rangees:5, modules:120, largeurMM:670, hauteurMM:995,  profondeurEncastrementMM:940  },
+        { ref:'0 200 16', rangees:6, modules:144, largeurMM:670, hauteurMM:1145, profondeurEncastrementMM:1090 },
+      ]
+    }
+  }
+};
+
+function tgbtTrouverTailleCatalogue(gammeKey, rangeesNecessaires){
+  const gamme = CATALOGUE_LEGRAND_XL3_160.gammes[gammeKey];
+  if(!gamme) return null;
+  const taille = gamme.tailles.find(t => t.rangees >= rangeesNecessaires);
+  return taille || null; // null = dépasse la plus grande taille du catalogue
+}
+
+const TGBT_MODULE_WIDTHS = {
+  disjoncteur: 2,
+  diff: 4,
+  sectionneur: 3,
+  fusible: 2,
+  contacteur: 3,
+  relais_th: 3,
+  moteur: 4,
+  parafoudre: 3,
+  condensateur: 3,
+  onduleur_ups: 6,
+  ampermetre: 2,
+  voltmetre: 2,
+  baes: 2,
+  inverseur: 6,
+  disjoncteur_dc: 2,
+  parafoudre_dc: 3,
+  regulateur: 4,
+  reserve: 2,
+};
+const TGBT_EXCLUDED_TYPES = ['source','transfo','tableau','compteur','terre','groupe_elec','texte'];
+
+function tgbtModuleWidth(type){
+  return TGBT_MODULE_WIDTHS[type] || 2;
+}
+
+function computeTGBTLayout(){
+  const fabricant = document.getElementById('tgbt-fabricant').value;
+  const rangeeWidth = fabricant === 'generique'
+    ? (Number(document.getElementById('tgbt-rangee-width').value) || 18)
+    : CATALOGUE_LEGRAND_XL3_160.modulesParRangee;
+  const reservePct = Number(document.getElementById('tgbt-reserve-pct').value) || 0;
+
+  const devices = schemaEditor.state.elements
+    .filter(el => !TGBT_EXCLUDED_TYPES.includes(el.type))
+    .map(el => ({
+      label: el.label || el.type,
+      type: el.type,
+      typeName: (typeof legendName === 'function') ? legendName(el.type) : el.type,
+      width: tgbtModuleWidth(el.type),
+      isReserve: el.type === 'reserve',
+    }));
+
+  const deviceModules = devices.reduce((s,d)=>s+d.width, 0);
+  const reserveModulesSuggested = Math.ceil(deviceModules * reservePct / 100);
+  const reserveFromSymbols = devices.filter(d=>d.isReserve).reduce((s,d)=>s+d.width, 0);
+
+  // Ajoute la réserve suggérée (en plus des symboles "Réserve" éventuellement déjà posés à la main)
+  const allSlots = devices.slice();
+  if(reserveModulesSuggested > 0){
+    let remaining = reserveModulesSuggested;
+    let idx = 1;
+    while(remaining > 0){
+      const w = Math.min(2, remaining);
+      allSlots.push({ label:'Réserve', type:'reserve', typeName:'Réserve suggérée', width:w, isReserve:true, suggested:true });
+      remaining -= w;
+      idx++;
+    }
+  }
+
+  // Répartition en rangées (bin-packing séquentiel simple, sans découpe d'appareil)
+  const rows = [];
+  let current = { items: [], used: 0 };
+  allSlots.forEach(item=>{
+    if(current.used + item.width > rangeeWidth && current.items.length > 0){
+      rows.push(current);
+      current = { items: [], used: 0 };
+    }
+    current.items.push(item);
+    current.used += item.width;
+  });
+  if(current.items.length > 0) rows.push(current);
+
+  return {
+    devices, deviceModules, reserveModulesSuggested, reserveFromSymbols,
+    totalModules: deviceModules + reserveModulesSuggested,
+    rangeeWidth, reservePct, rows,
+  };
+}
+
+function drawTGBTDevice(ctx, x, y, w, rowH, item){
+  const pad = 3;
+  const bodyY = y + pad, bodyH = rowH - pad*2;
+  if(item.isReserve){
+    ctx.save();
+    ctx.setLineDash([4,3]);
+    ctx.strokeStyle = '#B7BDB2'; ctx.lineWidth = 1.2;
+    ctx.strokeRect(x+2, bodyY, w-4, bodyH);
+    ctx.restore();
+    ctx.fillStyle = '#ADB3A8'; ctx.font = '9px "IBM Plex Mono", monospace'; ctx.textAlign='center';
+    ctx.save(); ctx.translate(x+w/2, y+rowH/2); ctx.rotate(-Math.PI/2);
+    ctx.fillText('réserve', 0, 0);
+    ctx.restore();
+    return;
+  }
+
+  // Corps de l'appareil (façade façon disjoncteur modulaire)
+  ctx.fillStyle = '#F2F1EC';
+  ctx.fillRect(x+2, bodyY, w-4, bodyH);
+  ctx.strokeStyle = '#2A2F29'; ctx.lineWidth = 1.4;
+  ctx.strokeRect(x+2, bodyY, w-4, bodyH);
+
+  // Une bascule (levier) par pôle/module
+  const poleW = w / item.width;
+  for(let p=0; p<item.width; p++){
+    const cx = x + poleW*p + poleW/2;
+    // corps du levier
+    ctx.fillStyle = item.type==='diff' ? '#C97C3D' : '#1B1E1B';
+    const leverW = Math.min(10, poleW*0.5);
+    ctx.fillRect(cx-leverW/2, bodyY+6, leverW, bodyH*0.32);
+    // petite vis / repère en bas
+    ctx.strokeStyle = '#8A9188'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.arc(cx, bodyY+bodyH-10, 2, 0, Math.PI*2); ctx.stroke();
+  }
+  // séparateurs de pôles
+  ctx.strokeStyle = 'rgba(21,51,39,0.15)'; ctx.lineWidth = 1;
+  for(let m=1;m<item.width;m++){
+    const mx = x + m*poleW;
+    ctx.beginPath(); ctx.moveTo(mx, bodyY); ctx.lineTo(mx, bodyY+bodyH); ctx.stroke();
+  }
+
+  // Étiquette repère (sous l'appareil, façon porte-étiquette)
+  ctx.fillStyle = FOREST; ctx.font = 'bold 10.5px "IBM Plex Mono", monospace'; ctx.textAlign='center';
+  ctx.fillText(item.label, x+w/2, bodyY+bodyH+13);
+  if(w > 28){
+    ctx.font = '8px "IBM Plex Mono", monospace'; ctx.fillStyle = COPPER;
+    const shortType = item.typeName.length>14 ? item.typeName.slice(0,13)+'…' : item.typeName;
+    ctx.fillText(shortType, x+w/2, bodyY+bodyH+24);
+  }
+}
+
+function renderTGBT(){
+  const layout = computeTGBTLayout();
+  const totalsEl = document.getElementById('tgbt-totals');
+  const tbody = document.getElementById('tgbt-tbody');
+  const canvas = document.getElementById('tgbt-canvas');
+  const ctx = canvas.getContext('2d');
+
+  if(layout.devices.length === 0){
+    totalsEl.innerHTML = '<div class="hint" style="padding:8px;">Aucun appareil de protection posé dans le Schéma unifilaire pour le moment. Ajoutez des disjoncteurs, différentiels, etc. dans le module « Schéma unifilaire », puis revenez ici.</div>';
+    tbody.innerHTML = '';
+    canvas.height = 140;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#8A9188'; ctx.font = '16px "IBM Plex Mono", monospace'; ctx.textAlign='center';
+    ctx.fillText('Aucun appareil à implanter pour le moment', canvas.width/2, canvas.height/2);
+    return;
+  }
+
+  // ---- Dimensions physiques réelles (standard : 1 module = 17.5 mm) ----
+  const MODULE_MM = 17.5;
+  const ROW_PITCH_MM = 150; // espacement rail à rail, place pour goulotte de câblage
+  const fabricant = document.getElementById('tgbt-fabricant').value;
+  let enclosureWidthMM = Math.round(layout.rangeeWidth * MODULE_MM + 100);
+  let enclosureHeightMM = Math.round(layout.rows.length * ROW_PITCH_MM + 160);
+  let coffretCardHtml, coffretRefHtml = '';
+
+  if(fabricant === 'generique'){
+    coffretCardHtml = `<div class="total-card"><div class="lbl">Coffret suggéré (estimation)</div><div class="val" style="font-size:16px;">${enclosureWidthMM} × ${enclosureHeightMM} <span>mm</span></div></div>`;
+  } else {
+    const gamme = CATALOGUE_LEGRAND_XL3_160.gammes[fabricant];
+    const taille = tgbtTrouverTailleCatalogue(fabricant, layout.rows.length);
+    if(taille){
+      enclosureWidthMM = taille.largeurMM;
+      enclosureHeightMM = taille.hauteurMM;
+      const profondeurTxt = taille.profondeurEncastrementMM
+        ? ` · profondeur d'encastrement ${taille.profondeurEncastrementMM} mm`
+        : '';
+      coffretCardHtml = `<div class="total-card"><div class="lbl">${CATALOGUE_LEGRAND_XL3_160.label} — ${gamme.label}</div><div class="val" style="font-size:16px;">Réf. ${taille.ref}</div><div class="hint" style="margin-top:4px;">${taille.largeurMM} × ${taille.hauteurMM} mm${profondeurTxt} · ${taille.rangees} rangées (${taille.modules} modules)</div></div>`;
+    } else {
+      coffretCardHtml = `<div class="total-card"><div class="lbl">${CATALOGUE_LEGRAND_XL3_160.label} — ${gamme.label}</div><div class="val" style="font-size:14px; color:var(--danger);">Aucune taille suffisante</div><div class="hint" style="margin-top:4px;">${layout.rows.length} rangées nécessaires, au-delà de la plus grande taille du catalogue (${gamme.tailles[gamme.tailles.length-1].rangees} rangées). Prévoir un jumelage ou une gamme supérieure.</div></div>`;
+      // on garde l'estimation générique en repli pour le dessin
+      enclosureWidthMM = Math.round(layout.rangeeWidth * MODULE_MM + 100);
+      enclosureHeightMM = Math.round(layout.rows.length * ROW_PITCH_MM + 160);
+    }
+  }
+
+  totalsEl.innerHTML = `
+    <div class="total-card"><div class="lbl">Appareils posés</div><div class="val">${layout.devices.length} <span>appareils</span></div></div>
+    <div class="total-card"><div class="lbl">Modules nécessaires</div><div class="val">${layout.deviceModules} <span>modules</span></div></div>
+    <div class="total-card"><div class="lbl">Réserve suggérée (${layout.reservePct}%)</div><div class="val">${layout.reserveModulesSuggested} <span>modules</span></div></div>
+    <div class="total-card"><div class="lbl">Total avec réserve</div><div class="val">${layout.totalModules} <span>modules</span></div></div>
+    <div class="total-card"><div class="lbl">Rangées (${layout.rangeeWidth} mod.)</div><div class="val">${layout.rows.length} <span>rangée${layout.rows.length>1?'s':''}</span></div></div>
+    ${coffretCardHtml}
+  `;
+
+  // Table détaillée
+  let rowsHtml = '';
+  layout.rows.forEach((row,ri)=>{
+    row.items.forEach(item=>{
+      rowsHtml += `<tr>
+        <td class="num" style="color:${item.isReserve?'#8A9188':'var(--forest)'}; font-weight:700;">${item.isReserve?'—':item.label}</td>
+        <td>${item.isReserve ? (item.suggested?'Réserve suggérée':'Réserve (posée au schéma)') : item.label}</td>
+        <td>${item.typeName}</td>
+        <td class="num">${item.width}</td>
+        <td class="num">Rangée ${ri+1}</td>
+      </tr>`;
+    });
+  });
+  tbody.innerHTML = rowsHtml;
+
+  // ============================================================
+  // Rendu visuel : vue de face d'armoire, façon plan technique
+  // ============================================================
+  const dimTop = 60, dimLeft = 70;           // place réservée aux cotes
+  const encPad = 26;                          // marge intérieure de l'enveloppe
+  const rowH = 96, rowGap = 46;
+  const combW = 22;                           // largeur du peigne de répartition
+  const railAreaW = 1200 - dimLeft - encPad*2 - 60;
+  const unitW = railAreaW / layout.rangeeWidth;
+
+  const encW = dimLeft + encPad*2 + railAreaW + 40;
+  const encH = layout.rows.length*(rowH+rowGap) - rowGap;
+  canvas.width = encW + 40;
+  canvas.height = dimTop + encPad*2 + encH + 175;
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // Titre
+  ctx.fillStyle = FOREST; ctx.font = 'bold 19px "Space Grotesk", sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('IMPLANTATION TGBT — VUE DE FACE', 20, 26);
+
+  const encX = dimLeft, encY = dimTop;
+  const encWpx = encPad*2 + railAreaW;
+  const encHpx = encH + encPad*2;
+
+  // ---- Cote de largeur (haut) ----
+  ctx.strokeStyle = COPPER; ctx.fillStyle = COPPER; ctx.lineWidth = 1.2;
+  ctx.setLineDash([5,3]);
+  const dimY = encY - 26;
+  ctx.beginPath(); ctx.moveTo(encX, dimY); ctx.lineTo(encX+encWpx, dimY); ctx.stroke();
+  ctx.setLineDash([]);
+  [encX, encX+encWpx].forEach(x=>{ ctx.beginPath(); ctx.moveTo(x, dimY-6); ctx.lineTo(x, dimY+6); ctx.stroke(); });
+  ctx.font = 'bold 12px "IBM Plex Mono", monospace'; ctx.textAlign = 'center';
+  ctx.fillText(`${enclosureWidthMM} mm`, encX+encWpx/2, dimY-10);
+
+  // ---- Cote de hauteur (gauche) ----
+  const dimX = encX - 26;
+  ctx.setLineDash([5,3]);
+  ctx.beginPath(); ctx.moveTo(dimX, encY); ctx.lineTo(dimX, encY+encHpx); ctx.stroke();
+  ctx.setLineDash([]);
+  [encY, encY+encHpx].forEach(y=>{ ctx.beginPath(); ctx.moveTo(dimX-6, y); ctx.lineTo(dimX+6, y); ctx.stroke(); });
+  ctx.save();
+  ctx.translate(dimX-14, encY+encHpx/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText(`${enclosureHeightMM} mm`, 0, 0);
+  ctx.restore();
+
+  // ---- Enveloppe (coffret, coins arrondis) ----
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+  const rad = 14;
+  ctx.beginPath();
+  ctx.moveTo(encX+rad, encY);
+  ctx.arcTo(encX+encWpx, encY, encX+encWpx, encY+encHpx, rad);
+  ctx.arcTo(encX+encWpx, encY+encHpx, encX, encY+encHpx, rad);
+  ctx.arcTo(encX, encY+encHpx, encX, encY, rad);
+  ctx.arcTo(encX, encY, encX+encWpx, encY, rad);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.strokeStyle = '#D8D6C9'; ctx.lineWidth = 1.2;
+  ctx.strokeRect(encX+8, encY+8, encWpx-16, encHpx-16);
+
+  // ---- Rangées ----
+  layout.rows.forEach((row,ri)=>{
+    const y = encY + encPad + ri*(rowH+rowGap);
+    const railX = encX + encPad;
+
+    ctx.fillStyle = FOREST; ctx.font = 'bold 12px "Space Grotesk", sans-serif'; ctx.textAlign='left';
+    ctx.fillText(`Rangée ${ri+1}`, railX, y-8);
+
+    // Rail DIN (ligne fine sur toute la largeur nominale)
+    ctx.strokeStyle = '#B7BDB2'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(railX, y+rowH/2); ctx.lineTo(railX+unitW*layout.rangeeWidth, y+rowH/2); ctx.stroke();
+    ctx.strokeStyle = '#E4E0D0'; ctx.lineWidth = 1.4;
+    ctx.strokeRect(railX, y, unitW*layout.rangeeWidth, rowH);
+
+    // Peigne de répartition (bornier d'alimentation de la rangée)
+    ctx.fillStyle = '#1B1E1B';
+    ctx.fillRect(railX+3, y+6, combW-6, rowH-12);
+    ctx.fillStyle = '#F6F4EC'; ctx.font = '8px "IBM Plex Mono"'; ctx.textAlign='center';
+    ctx.save(); ctx.translate(railX+combW/2, y+rowH/2); ctx.rotate(-Math.PI/2);
+    ctx.fillText('PEIGNE', 0, 0);
+    ctx.restore();
+
+    let x = railX + combW;
+    row.items.forEach(item=>{
+      const w = item.width*unitW;
+      drawTGBTDevice(ctx, x, y, w, rowH, item);
+      x += w;
+    });
+  });
+
+  // ---- Note d'échelle ----
+  ctx.fillStyle = '#8A9188'; ctx.font = '10.5px "IBM Plex Mono", monospace'; ctx.textAlign='left';
+  ctx.fillText(`Module normalisé = ${MODULE_MM} mm · Entraxe rangée ${ROW_PITCH_MM} mm (estimation, hors goulottes réelles)`, 20, encY+encHpx+26);
+
+  // Cartouche standard « dossier d'exécution »
+  const f = {
+    affaire: document.getElementById('tgbt-projet').value,
+    titre: (document.getElementById('tgbt-titre')||{}).value || 'Implantation TGBT — vue de face',
+    lot: (document.getElementById('tgbt-lot')||{}).value,
+    folioActuel: (document.getElementById('tgbt-folio')||{}).value,
+    folioTotal: (document.getElementById('tgbt-folio-total')||{}).value,
+    indice: document.getElementById('tgbt-indice').value,
+    date: document.getElementById('tgbt-date').value,
+    auteur: document.getElementById('tgbt-auteur').value,
+  };
+  drawStandardCartouche(ctx, canvas, f);
+}
+
+document.getElementById('tgbt-refresh').addEventListener('click', renderTGBT);
+document.getElementById('tgbt-rangee-width').addEventListener('change', renderTGBT);
+document.getElementById('tgbt-reserve-pct').addEventListener('input', renderTGBT);
+document.getElementById('tgbt-fabricant').addEventListener('change', function(){
+  const widthField = document.getElementById('tgbt-rangee-width-field');
+  widthField.style.display = (this.value === 'generique') ? '' : 'none';
+  renderTGBT();
+});
+['tgbt-projet','tgbt-indice','tgbt-date','tgbt-auteur'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', renderTGBT);
+});
+document.getElementById('tgbt-export').addEventListener('click', ()=>{
+  if(!pdfLibsReady()) return;
+  try{
+    const { jsPDF } = window.jspdf;
+    const fmt = getExportFormat();
+    const doc = new jsPDF({orientation:fmt.orientation, unit:'mm', format:fmt.format});
+    const canvas = document.getElementById('tgbt-canvas');
+    const imgData = canvas.toDataURL('image/png', 1.0);
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const margin = 8;
+    const availW = pageW - margin*2;
+    const availH = pageH - margin*2;
+    const ratio = canvas.width / canvas.height;
+    let w = availW, h = w/ratio;
+    if(h>availH){ h=availH; w=h*ratio; }
+    const x = (pageW-w)/2, y = margin;
+    doc.addImage(imgData, 'PNG', x, y, w, h);
+    const projet = document.getElementById('tgbt-projet').value || 'ELAM';
+    downloadPDF(doc, `Implantation_TGBT_${projet.replace(/[^a-z0-9]+/gi,'_')}.pdf`);
+  }catch(err){
+    alert("Impossible de générer le PDF de l'implantation TGBT.\n\nDétail technique : " + err.message + "\n\nVérifiez votre connexion internet, rechargez la page, puis réessayez.");
+  }
+});
+
+// Recalcule automatiquement quand on quitte le schéma unifilaire pour aller vers TGBT
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  if(btn.dataset.target === 'mod-tgbt'){
+    btn.addEventListener('click', renderTGBT);
+  }
+});
+renderTGBT();
+
+/* =========================================================
+   GÉNÉRATION AUTOMATIQUE DU SCHÉMA UNIFILAIRE DEPUIS LE BILAN
+   Un départ (disjoncteur ou différentiel) par ligne du bilan,
+   avec son repère exact — si une désignation a plusieurs
+   repères (ex. ECL1, ECL2...), chacun apparaît séparément.
+========================================================= */
+function genererSchemaDepuisBilan(){
+  if(bilanRows.length === 0){
+    alert('Le bilan de puissance est vide — ajoutez des récepteurs avant de générer le schéma.');
+    return;
+  }
+  if(schemaEditor.state.elements.length > 0){
+    if(!confirm('Ceci va remplacer le contenu actuel du Schéma unifilaire par une génération automatique depuis le bilan. Continuer ?')) return;
+  }
+
+  // Toujours recalculer sur les données actuelles du bilan (source de vérité unique)
+  computeBilanTotals();
+  const totals = window._bilanTotals;
+  const plan = window._protectionPlan || computeProtectionPlan(bilanRows, totals);
+
+  const st = schemaEditor.state;
+  st.elements = [];
+  st.wires = [];
+  st.dims = [];
+  st.nextId = 1;
+  st.selectedId = null;
+
+  const cx = 600;
+  const xMargin = 110, xSpan = 1200 - xMargin*2;
+  let y = 60;
+  const step = 120;
+
+  // 1) Arrivée réseau
+  const srcId = st.nextId++;
+  st.elements.push({ id:srcId, type:'source', x:cx, y, w:60, h:60, rotation:0, label:'Arrivée réseau '+(totals.regime==='tri'?'(Tri)':'(Mono)') });
+  let prevId = srcId;
+  y += step;
+
+  // 2) Compteur d'énergie
+  const cptId = st.nextId++;
+  st.elements.push({ id:cptId, type:'compteur', x:cx, y, w:50, h:50, rotation:0, label:'Compteur kWh' });
+  st.wires.push({ id:st.nextId++, from:prevId, to:cptId, color:null });
+  prevId = cptId; y += step;
+
+  // 3) Disjoncteur de branchement / AGCP (calibre suggéré depuis le bilan)
+  const agcpId = st.nextId++;
+  st.elements.push({ id:agcpId, type:'disjoncteur', x:cx, y, w:40, h:60, rotation:0,
+    label:`AGCP\n${plan.calibreTete}A · Courbe ${plan.courbeTete}\n${plan.polesTete}` });
+  st.wires.push({ id:st.nextId++, from:prevId, to:agcpId, color:null });
+  prevId = agcpId; y += step;
+
+  // 4) Parafoudre (si recommandé par le plan de protection)
+  if(plan.parafoudre){
+    const pfId = st.nextId++;
+    st.elements.push({ id:pfId, type:'parafoudre', x:cx, y, w:40, h:60, rotation:0,
+      label:`Parafoudre\n${plan.parafoudre.type}\n${plan.parafoudre.poles}` });
+    st.wires.push({ id:st.nextId++, from:prevId, to:pfId, color:null });
+    prevId = pfId; y += step;
+  }
+
+  // 5) TGBT
+  const tabId = st.nextId++;
+  st.elements.push({ id:tabId, type:'tableau', x:cx, y, w:70, h:50, rotation:0, label:'TGBT' });
+  st.wires.push({ id:st.nextId++, from:prevId, to:tabId, color:null });
+
+  // 6) Prise de terre (PE), en dérivation sur le TGBT
+  const terreId = st.nextId++;
+  st.elements.push({ id:terreId, type:'terre', x:cx-260, y, w:40, h:50, rotation:0, label:'Terre (PE)' });
+  st.wires.push({ id:st.nextId++, from:tabId, to:terreId, color:null });
+
+  y += 150; // ligne des DDR (têtes de groupe, 30 mA)
+  const ddrY = y;
+  y += 150; // ligne des départs individuels
+  const departY = y;
+
+  // Pour la mise en page, on regroupe les DDR "de tête" (1 segment chacun) et les
+  // différentiels individuels d'une même famille (qui partagent 1 segment visuel,
+  // même s'ils restent des groupes de protection distincts dans le plan).
+  const segments = [];
+  const clustersParFamille = {};
+  plan.ddrGroups.forEach(g=>{
+    if(g.individuel){
+      const famPourMiseEnPage = g.familyLabel.split(' — ')[0];
+      if(!clustersParFamille[famPourMiseEnPage]){
+        clustersParFamille[famPourMiseEnPage] = { type:'individuel', familyLabel:famPourMiseEnPage, groups:[] };
+        segments.push(clustersParFamille[famPourMiseEnPage]);
+      }
+      clustersParFamille[famPourMiseEnPage].groups.push(g);
+    } else {
+      segments.push({ type:'tete', group:g });
+    }
+  });
+
+  const nGroups = segments.length;
+  const segW = xSpan / nGroups;
+  let maxLocalRowIdx = 0;
+  const perRowGroup = 5;
+
+  segments.forEach((seg, gi) => {
+    const segStart = xMargin + gi*segW;
+
+    if(seg.type === 'tete'){
+      const g = seg.group;
+      const ddrX = segStart + segW/2;
+
+      const ddrId = st.nextId++;
+      st.elements.push({ id:ddrId, type:'diff', x:ddrX, y:ddrY, w:52, h:60, rotation:0,
+        label:`DDR ${g.familyLabel}\n${g.calibre}A · ${g.type}\n${g.sensibilite}` });
+      st.wires.push({ id:st.nextId++, from:tabId, to:ddrId, color:null });
+
+      const inset = segW*0.12;
+      const usableW = Math.max(segW - inset*2, 40);
+      g.rows.forEach((row, j) => {
+        const rowIdx = Math.floor(j / perRowGroup);
+        const col = j % perRowGroup;
+        const nInRow = Math.min(perRowGroup, g.rows.length - rowIdx*perRowGroup);
+        const x = segStart + inset + (nInRow===1 ? usableW/2 : col*(usableW/(nInRow-1||1)));
+        const yDep = departY + rowIdx*130;
+        maxLocalRowIdx = Math.max(maxLocalRowIdx, rowIdx);
+
+        const pr = plan.perRow.find(p=>p.row===row);
+        const calibre = pr ? pr.calibre : pickBreaker(row.pu*row.qte/230);
+
+        const id = st.nextId++;
+        st.elements.push({
+          id, type:'disjoncteur', x, y:yDep, w:40, h:60, rotation:0,
+          label:`${row.repere || ('D'+row.id)}\n${calibre}A`
+        });
+        st.wires.push({ id: st.nextId++, from: ddrId, to: id, color: null });
+      });
+    } else {
+      // Palier 3 — différentiels individuels (RCBO) : chaque départ a son propre disjoncteur
+      // différentiel, câblé directement depuis le TGBT (pas de DDR de tête partagé, pour
+      // qu'un déclenchement intempestif ne coupe qu'un seul circuit, pas toute la famille).
+      const inset = segW*0.10;
+      const usableW = Math.max(segW - inset*2, 40);
+      seg.groups.forEach((g, j) => {
+        const row = g.rows[0];
+        const rowIdx = Math.floor(j / perRowGroup);
+        const col = j % perRowGroup;
+        const nInRow = Math.min(perRowGroup, seg.groups.length - rowIdx*perRowGroup);
+        const x = segStart + inset + (nInRow===1 ? usableW/2 : col*(usableW/(nInRow-1||1)));
+        const yDep = ddrY + rowIdx*130; // démarre au niveau DDR : pas d'étage de tête séparé
+        maxLocalRowIdx = Math.max(maxLocalRowIdx, rowIdx+1);
+
+        const id = st.nextId++;
+        st.elements.push({
+          id, type:'diff', x, y:yDep, w:52, h:60, rotation:0,
+          label:`${row.repere || ('D'+row.id)}\n${g.calibre}A · ${g.type}\n${g.sensibilite}`
+        });
+        st.wires.push({ id: st.nextId++, from: tabId, to: id, color: null });
+      });
+    }
+  });
+
+  // Marge basse généreuse : la légende (jusqu'à ~150px selon le nb de symboles utilisés)
+  // et le cartouche (~116px) sont ancrés en bas du canevas et ne doivent jamais recouvrir
+  // la dernière ligne de départs ni leurs étiquettes multi-lignes.
+  const neededHeight = departY + maxLocalRowIdx*130 + 260;
+  schemaEditor.canvas.height = Math.max(760, neededHeight);
+
+  schemaEditor.render();
+  if(typeof renderDepartsLegend === 'function') renderDepartsLegend();
+  if(typeof renderTGBT === 'function') renderTGBT();
+
+  const container = document.getElementById('schema-legend-container');
+  if(container) container.style.display = 'block';
+
+  alert(`Schéma généré aux normes NF C 15-100 : Arrivée → Compteur → AGCP (${plan.calibreTete} A) → ${plan.parafoudre ? 'Parafoudre → ' : ''}TGBT → Terre + ${plan.ddrGroups.length} groupe(s) DDR 30 mA → ${bilanRows.length} départ(s), avec calibres et repères issus du bilan de puissance.`);
+}
+document.getElementById('schema-generate-from-bilan').addEventListener('click', genererSchemaDepuisBilan);
+
 /* ---------- Bascule Mode normé CEI 60617 / Mode simplifié ---------- */
 document.getElementById('toggle-norme').addEventListener('change', function(){
   modeNorme = this.checked;
@@ -3061,7 +4137,7 @@ function getExportFormat(){
   };
 }
 
-['schema-projet','schema-indice','schema-date','schema-auteur'].forEach(id=>{
+['schema-projet','schema-titre','schema-lot','schema-folio','schema-folio-total','schema-indice','schema-date','schema-auteur'].forEach(id=>{
   document.getElementById(id).addEventListener('input', schemaEditor.render);
 });
 ['plan-projet','plan-indice','plan-date','plan-auteur'].forEach(id=>{
@@ -3202,98 +4278,117 @@ computeSolarTotals();
 
 document.getElementById('solaire-export-calc').addEventListener('click', ()=>{
   if(!pdfLibsReady()) return;
-  const { jsPDF } = window.jspdf;
-  const fmt = getExportFormat();
-  const doc = new jsPDF({orientation:fmt.orientation, unit:'mm', format:fmt.format});
-  const pageW = doc.internal.pageSize.getWidth();
-  const projet = document.getElementById('solaire-calc-projet').value || 'Sans titre';
-  const indice = document.getElementById('solaire-calc-indice').value || '-';
-  const date = document.getElementById('solaire-calc-date').value || '';
-  const auteur = document.getElementById('solaire-calc-auteur').value || '';
-
-  doc.setFillColor(21,51,39);
-  doc.rect(0,0,pageW,16,'F');
-  doc.setTextColor(255,255,255);
-  doc.setFont('helvetica','bold'); doc.setFontSize(13);
-  doc.text('ELAM ÉNERGIE', 8, 10);
-  doc.setFont('helvetica','normal'); doc.setFontSize(9);
-  doc.text('Dimensionnement solaire', 8, 14.2);
-  doc.setFontSize(9);
-  doc.text(`Projet : ${projet}`, pageW/2+3, 8);
-  doc.text(`Indice : ${indice}    Date : ${date}    Dessiné par : ${auteur}`, pageW/2+3, 13);
-
-  const t = window._solarTotals;
-  const body = [
-    ['Consommation journalière', document.getElementById('sol-conso').value+' kWh/j'],
-    ['Irradiation solaire', document.getElementById('sol-irradiation').value+' kWh/m²/j'],
-    ['Autonomie souhaitée', document.getElementById('sol-autonomie').value+' j'],
-    ['Rendement système', document.getElementById('sol-rendement').value],
-    ['Puissance crête PV nécessaire', t.puissanceCreteKwc.toFixed(2)+' kWc'],
-    ['Nombre de panneaux', t.nbPanneaux+' × '+t.wcPanneau+' Wc'],
-    ['Capacité batterie utile', t.capaciteUtileKwh.toFixed(2)+' kWh'],
-    ['Capacité batterie brute (avant DoD)', t.capaciteBrute.toFixed(2)+' kWh'],
-    ['Nombre de batteries', t.nbBatteries+' × '+t.kwhBatt+' kWh'],
-    ['Onduleur estimé', t.puissanceOnduleurKva.toFixed(1)+' kVA'],
-    ['Courant champ PV', t.courantChargeA.toFixed(1)+' A à '+t.uBatt+' V']
-  ];
-  doc.autoTable({
-    startY:22,
-    head:[['Paramètre','Valeur']],
-    body,
-    theme:'grid',
-    headStyles:{fillColor:[21,51,39], textColor:255, fontStyle:'bold'},
-    styles:{font:'helvetica', fontSize:9.5, cellPadding:2.5},
-    margin:{left:8,right:8},
-    columnStyles:{0:{cellWidth:120}}
-  });
-  downloadPDF(doc, `Dimensionnement_solaire_${projet.replace(/[^a-z0-9]+/gi,'_')||'ELAM'}.pdf`);
-});
-
-/* ---------- PDF export for canvas boards ---------- */
-function exportBoardToPDF(editor, filenamePrefix, projetFieldId, extraTableFn){
-  if(!pdfLibsReady()) return;
-  const { jsPDF } = window.jspdf;
-  const fmt = getExportFormat();
-  const doc = new jsPDF({orientation:fmt.orientation, unit:'mm', format:fmt.format});
-  const imgData = editor.canvas.toDataURL('image/png', 1.0);
-  const pageW = doc.internal.pageSize.getWidth();
-  const pageH = doc.internal.pageSize.getHeight();
-  const margin = 6;
-  const availW = pageW - margin*2;
-  const availH = pageH - margin*2;
-  const ratio = editor.canvas.width / editor.canvas.height;
-  let w = availW, h = w/ratio;
-  if(h>availH){ h=availH; w=h*ratio; }
-  const x = (pageW-w)/2, y = (pageH-h)/2;
-  doc.addImage(imgData, 'PNG', x, y, w, h);
-  if(typeof extraTableFn === 'function') extraTableFn(doc, fmt);
-  const projet = document.getElementById(projetFieldId).value || 'ELAM';
-  downloadPDF(doc, `${filenamePrefix}_${projet.replace(/[^a-z0-9]+/gi,'_')}.pdf`);
-}
-document.getElementById('schema-export').addEventListener('click', ()=>{
-  exportBoardToPDF(schemaEditor, 'Schema_unifilaire', 'schema-projet', (doc, fmt)=>{
-    if(bilanRows.length===0) return;
-    doc.addPage(fmt.format, fmt.orientation);
+  try{
+    const { jsPDF } = window.jspdf;
+    const fmt = getExportFormat();
+    const doc = new jsPDF({orientation:fmt.orientation, unit:'mm', format:fmt.format});
     const pageW = doc.internal.pageSize.getWidth();
+    const projet = document.getElementById('solaire-calc-projet').value || 'Sans titre';
+    const indice = document.getElementById('solaire-calc-indice').value || '-';
+    const date = document.getElementById('solaire-calc-date').value || '';
+    const auteur = document.getElementById('solaire-calc-auteur').value || '';
+
     doc.setFillColor(21,51,39);
     doc.rect(0,0,pageW,16,'F');
     doc.setTextColor(255,255,255);
     doc.setFont('helvetica','bold'); doc.setFontSize(13);
     doc.text('ELAM ÉNERGIE', 8, 10);
     doc.setFont('helvetica','normal'); doc.setFontSize(9);
-    doc.text('Légende des départs (synchronisée avec le bilan de puissance)', 8, 14.2);
-    const body = bilanRows.map(r=>[
-      r.repere||'-', r.nom, (r.pu*r.qte).toLocaleString('fr-FR'), (r.section!==undefined?r.section:2.5)
-    ]);
-    doc.autoTable({
+    doc.text('Dimensionnement solaire', 8, 14.2);
+    doc.setFontSize(9);
+    doc.text(`Projet : ${projet}`, pageW/2+3, 8);
+    doc.text(`Indice : ${indice}    Date : ${date}    Dessiné par : ${auteur}`, pageW/2+3, 13);
+
+    const t = window._solarTotals;
+    const body = [
+      ['Consommation journalière', document.getElementById('sol-conso').value+' kWh/j'],
+      ['Irradiation solaire', document.getElementById('sol-irradiation').value+' kWh/m²/j'],
+      ['Autonomie souhaitée', document.getElementById('sol-autonomie').value+' j'],
+      ['Rendement système', document.getElementById('sol-rendement').value],
+      ['Puissance crête PV nécessaire', t.puissanceCreteKwc.toFixed(2)+' kWc'],
+      ['Nombre de panneaux', t.nbPanneaux+' × '+t.wcPanneau+' Wc'],
+      ['Capacité batterie utile', t.capaciteUtileKwh.toFixed(2)+' kWh'],
+      ['Capacité batterie brute (avant DoD)', t.capaciteBrute.toFixed(2)+' kWh'],
+      ['Nombre de batteries', t.nbBatteries+' × '+t.kwhBatt+' kWh'],
+      ['Onduleur estimé', t.puissanceOnduleurKva.toFixed(1)+' kVA'],
+      ['Courant champ PV', t.courantChargeA.toFixed(1)+' A à '+t.uBatt+' V']
+    ];
+    drawSimpleTable(doc, {
       startY:22,
-      head:[['Repère départ','Désignation','P. installée (W)','Section câble (mm²)']],
+      head:[['Paramètre','Valeur']],
       body,
-      theme:'grid',
-      headStyles:{fillColor:[21,51,39], textColor:255, fontStyle:'bold'},
-      styles:{font:'helvetica', fontSize:9.5, cellPadding:2.5},
-      margin:{left:8,right:8}
+      headFill:[21,51,39],
+      fontSize:9.5,
+      cellPadding:2.5,
+      columnWidths:[120, (doc.internal.pageSize.getWidth()-16-120)],
     });
+    downloadPDF(doc, `Dimensionnement_solaire_${projet.replace(/[^a-z0-9]+/gi,'_')||'ELAM'}.pdf`);
+  }catch(err){
+    alert("Impossible de générer le PDF du dimensionnement solaire.\n\nDétail technique : " + err.message + "\n\nVérifiez votre connexion internet, rechargez la page, puis réessayez.");
+  }
+});
+
+/* ---------- PDF export for canvas boards ---------- */
+function exportBoardToPDF(editor, filenamePrefix, projetFieldId, extraTableFn){
+  if(!pdfLibsReady()) return;
+  try{
+    const { jsPDF } = window.jspdf;
+    const fmt = getExportFormat();
+    const doc = new jsPDF({orientation:fmt.orientation, unit:'mm', format:fmt.format});
+    const imgData = editor.canvas.toDataURL('image/png', 1.0);
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    const margin = 6;
+    const availW = pageW - margin*2;
+    const availH = pageH - margin*2;
+    const ratio = editor.canvas.width / editor.canvas.height;
+    let w = availW, h = w/ratio;
+    if(h>availH){ h=availH; w=h*ratio; }
+    const x = (pageW-w)/2, y = (pageH-h)/2;
+    doc.addImage(imgData, 'PNG', x, y, w, h);
+    if(typeof extraTableFn === 'function') extraTableFn(doc, fmt);
+    const projet = document.getElementById(projetFieldId).value || 'ELAM';
+    downloadPDF(doc, `${filenamePrefix}_${projet.replace(/[^a-z0-9]+/gi,'_')}.pdf`);
+  }catch(err){
+    alert("Impossible de générer ce PDF.\n\nDétail technique : " + err.message + "\n\nEssayez de recharger la page et réessayez. Si le problème persiste, le contenu du dessin (fond de plan très volumineux, par exemple) peut être en cause.");
+  }
+}
+document.getElementById('schema-export').addEventListener('click', ()=>{
+  exportBoardToPDF(schemaEditor, 'Schema_unifilaire', 'schema-projet', (doc, fmt)=>{
+    if(bilanRows.length===0) return;
+    try{
+      doc.addPage(fmt.format, fmt.orientation);
+      const pageW = doc.internal.pageSize.getWidth();
+      const affaire = document.getElementById('schema-projet').value || 'Sans titre affaire';
+      const lot = document.getElementById('schema-lot').value || 'ÉLECTRICITÉ';
+      const folio = document.getElementById('schema-folio').value || '1';
+      const folioTotal = document.getElementById('schema-folio-total').value || '1';
+      doc.setFillColor(21,51,39);
+      doc.rect(0,0,pageW,16,'F');
+      doc.setTextColor(255,255,255);
+      doc.setFont('helvetica','bold'); doc.setFontSize(13);
+      doc.text('ELAM ÉNERGIE', 8, 10);
+      doc.setFont('helvetica','normal'); doc.setFontSize(9);
+      doc.text('Légende des départs (synchronisée avec le bilan de puissance)', 8, 14.2);
+      doc.setFontSize(8);
+      doc.text(`Affaire : ${affaire}`, pageW/2+3, 8);
+      doc.text(`Lot : ${lot}    Folio N° : ${folio}/${folioTotal}`, pageW/2+3, 13);
+      const body = bilanRows.map(r=>[
+        r.repere||'-', r.nom, (r.pu*r.qte).toLocaleString('fr-FR'), (r.section!==undefined?r.section:2.5)
+      ]);
+      drawSimpleTable(doc, {
+        startY:22,
+        head:[['Repère départ','Désignation','P. installée (W)','Section câble (mm²)']],
+        body,
+        headFill:[21,51,39],
+        fontSize:9.5,
+        cellPadding:2.5,
+      });
+    }catch(err){
+      // On retire la page 2 ratée plutôt que de bloquer tout l'export : le schéma (page 1) reste téléchargeable.
+      try{ doc.deletePage(doc.internal.getNumberOfPages()); }catch(e){}
+      console.warn('Légende des départs non ajoutée au PDF :', err.message);
+    }
   });
 });
 document.getElementById('plan-export').addEventListener('click', ()=>{
@@ -3565,6 +4660,10 @@ function exportEditorState(editor, prefix){
     bgOffsetY: editor.state.bgOffsetY,
     cartouche: {
       projet: fieldVal(prefix+'-projet'),
+      titre: fieldVal(prefix+'-titre'),
+      lot: fieldVal(prefix+'-lot'),
+      folio: fieldVal(prefix+'-folio'),
+      folioTotal: fieldVal(prefix+'-folio-total'),
       indice: fieldVal(prefix+'-indice'),
       date: fieldVal(prefix+'-date'),
       auteur: fieldVal(prefix+'-auteur')
@@ -3585,6 +4684,10 @@ function restoreEditorState(editor, prefix, data){
   editor.state.bgBaseW = 0; editor.state.bgBaseH = 0;
   if(data.cartouche){
     setFieldVal(prefix+'-projet', data.cartouche.projet);
+    setFieldVal(prefix+'-titre', data.cartouche.titre);
+    setFieldVal(prefix+'-lot', data.cartouche.lot);
+    setFieldVal(prefix+'-folio', data.cartouche.folio);
+    setFieldVal(prefix+'-folio-total', data.cartouche.folioTotal);
     setFieldVal(prefix+'-indice', data.cartouche.indice);
     setFieldVal(prefix+'-date', data.cartouche.date);
     setFieldVal(prefix+'-auteur', data.cartouche.auteur);
