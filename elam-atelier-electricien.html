@@ -494,6 +494,7 @@ window.ELAM_LICENSE = (function(){
                 <th style="width:16%">Famille (auto)</th>
                 <th>Ib départ (A)</th>
                 <th>Disjoncteur suggéré</th>
+                <th>Courbe</th>
                 <th>Différentiel suggéré</th>
               </tr>
             </thead>
@@ -686,6 +687,7 @@ window.ELAM_LICENSE = (function(){
                 <tr><td>Prises 20 A</td><td>8 socles max/circuit · câble 2,5 mm² · disjoncteur C20A</td></tr>
                 <tr><td>Différentiel</td><td>30 mA type AC (ou A selon récepteurs) en tête de chaque groupe de départs</td></tr>
                 <tr><td>Regroupement DDR (atelier)</td><td>≤3 départs/famille → protection générale commune · 4 à 8 départs → DDR dédié partagé par famille · &gt;8 départs → différentiel individuel (RCBO) par départ, pour qu'un déclenchement intempestif ne coupe qu'un seul circuit</td></tr>
+                <tr><td>Calibre au démarrage (atelier)</td><td>Climatisation et moteurs : calibre plancher 16A minimum (courant d'appel du compresseur/moteur) + courbe D, même si le courant nominal calculé est plus faible</td></tr>
                 <tr><td>Commande manuelle</td><td>Hauteur entre 0,90 m et 1,30 m au-dessus du sol fini, côté ouvrant de porte</td></tr>
                 <tr><td>GTL / ETEL</td><td>Volume dédié norme NF C 15-100 A5/2015 · largeur mini 600 mm · profondeur mini 250 mm (neuf : 450×150 mm si logement &lt;35 m², 600×200 mm au-delà)</td></tr>
               </tbody>
@@ -1726,7 +1728,8 @@ function pickCourbe(rows){
   const n = rows.map(r=>(r.nom||'').toLowerCase()).join(' ');
   if(n.includes('moteur') || n.includes('pompe') || n.includes('ascenseur') || n.includes('compresseur')
      || n.includes('monte-charge') || n.includes('monte charge') || n.includes('convoyeur') || n.includes('groupe électrogène')
-     || n.includes('groupe electrogene')) return 'D';
+     || n.includes('groupe electrogene') || n.includes('clim') || n.includes('climatiseur')
+     || n.includes('ventilo') || n.includes('convecteur') || n.includes('vrv') || n.includes('vrf')) return 'D';
   return 'C';
 }
 function pickPouvoirCoupure(pInstalleeKw){
@@ -1763,10 +1766,23 @@ function computeDdrGroups(rows, regime, tension){
     const iGroupe = (pGroupeKw*1000)/230;
     const diffTypes = sousEnsemble.map(r=>classifyDifferential(r.nom).type);
     const typeGroupe = diffTypes.reduce((a,b)=>typePriority[b]>typePriority[a]?b:a, 'AC');
+    // Pour un différentiel individuel (1 seul départ), c'est lui qui protège directement le
+    // circuit : mêmes règles que pour un départ classique (plancher de calibre au démarrage
+    // + courbe adaptée), sinon un climatiseur isolé se retrouverait sous-calibré comme signalé.
+    let calibre = pickBreaker(iGroupe);
+    let courbe = 'C';
+    if(individuel && sousEnsemble.length===1){
+      const seuleLigne = sousEnsemble[0];
+      const famSeuleLigne = classifyFamily(seuleLigne.nom);
+      const plancher = CALIBRE_MIN_DEMARRAGE[famSeuleLigne] || 0;
+      calibre = Math.max(calibre, plancher ? pickBreaker(plancher) : 0);
+      courbe = pickCourbeDepart(seuleLigne.nom);
+    }
     return {
       index: idx,
       familyLabel: label,
-      calibre: pickBreaker(iGroupe),
+      calibre,
+      courbe,
       type: typeGroupe,
       sensibilite: pGroupeKw>50 ? '300 mA (+30 mA en aval)' : '30 mA',
       poles: regime==='tri' ? 'Tétrapolaire (4P)' : 'Bipolaire (2P)',
@@ -1828,6 +1844,25 @@ function computeDdrGroups(rows, regime, tension){
 }
 
 /* ---------- Plan de protection unique, source de vérité pour le panneau de recommandations ET le générateur de schéma ---------- */
+// Circuits à fort appel de courant au démarrage (compresseur, moteur) : le calibre calculé
+// sur le seul courant nominal (Ib) ferait déclencher intempestivement le disjoncteur à
+// l'enclenchement. On applique donc un calibre plancher usuel, en plus de la courbe D/K
+// adaptée — c'est une pratique constructeur courante (ex : climatiseurs split livrés avec
+// prescription d'un circuit dédié 16A minimum, quel que soit le courant nominal affiché).
+const CALIBRE_MIN_DEMARRAGE = { climatisation:16, moteurs:16 };
+
+function pickCourbeDepart(nom){
+  // C : usage général (par défaut) — D : fort appel de courant au démarrage
+  // (moteurs, pompes, climatiseurs/compresseurs, ascenseurs)
+  const n = (nom||'').toLowerCase();
+  if(n.includes('moteur') || n.includes('pompe') || n.includes('ascenseur') || n.includes('compresseur')
+     || n.includes('monte-charge') || n.includes('monte charge') || n.includes('convoyeur')
+     || n.includes('groupe électrogène') || n.includes('groupe electrogene')
+     || n.includes('clim') || n.includes('climatiseur') || n.includes('ventilo') || n.includes('convecteur')
+     || n.includes('vrv') || n.includes('vrf')) return 'D';
+  return 'C';
+}
+
 function computeProtectionPlan(rows, totals){
   const typePriority = {B:4, F:3, A:2, AC:1};
   const typeLabels = {AC:'Type AC', A:'Type A', F:'Type F', B:'Type B'};
@@ -1837,12 +1872,14 @@ function computeProtectionPlan(rows, totals){
   const perRow = rows.map(r=>{
     const pInstallee = r.pu*r.qte;
     const ibDep = pInstallee / 230; // hypothèse : départ monophasé 230V
-    const calibre = pickBreaker(ibDep);
     const diff = classifyDifferential(r.nom);
     const famKey = classifyFamily(r.nom);
+    const courbe = pickCourbeDepart(r.nom);
+    const planchePlage = CALIBRE_MIN_DEMARRAGE[famKey] || 0;
+    const calibre = Math.max(pickBreaker(ibDep), planchePlage ? pickBreaker(planchePlage) : 0);
     typesUsed.add(diff.type);
     if(typePriority[diff.type] > typePriority[maxType]) maxType = diff.type;
-    return { row:r, ibDep, calibre, diffType:diff.type, diffReason:diff.reason, familyKey:famKey, familyLabel: FAMILIES[famKey].label };
+    return { row:r, ibDep, calibre, courbe, diffType:diff.type, diffReason:diff.reason, familyKey:famKey, familyLabel: FAMILIES[famKey].label };
   });
 
   // Disjoncteur de tête (AGCP) suggéré à partir du courant d'emploi global
@@ -1910,6 +1947,7 @@ function renderProtectionRecommendations(totals){
       <td>${pr.familyLabel}</td>
       <td class="num">${pr.ibDep.toFixed(1)}</td>
       <td class="num">${pr.calibre} A</td>
+      <td class="num">${pr.courbe}</td>
       <td class="num">Type ${pr.diffType}</td>
     </tr>`).join('');
 
@@ -1930,7 +1968,7 @@ function renderProtectionRecommendations(totals){
           <div class="total-card">
             <div class="lbl">DDR${g.index} — ${g.familyLabel}</div>
             <div class="val" style="font-size:17px;">${g.calibre} A</div>
-            <div class="hint" style="margin-top:2px;">Type ${g.type} · ${g.sensibilite}<br>${g.poles}<br>Départs : ${g.departsAssocies}</div>
+            <div class="hint" style="margin-top:2px;">Type ${g.type} · ${g.sensibilite}${g.individuel ? ' · Courbe '+g.courbe : ''}<br>${g.poles}<br>Départs : ${g.departsAssocies}</div>
           </div>
         `).join('')}
       </div>
@@ -2254,11 +2292,11 @@ document.getElementById('bilan-export').addEventListener('click', ()=>{
       doc.text('Recommandations de protection (indicatives)', 8, y);
       y += 4;
       const protBody = plan.perRow.map(pr=>[
-        pr.row.repere||'-', pr.row.nom, pr.familyLabel, pr.ibDep.toFixed(1), pr.calibre+' A', 'Type '+pr.diffType
+        pr.row.repere||'-', pr.row.nom, pr.familyLabel, pr.ibDep.toFixed(1), pr.calibre+' A', pr.courbe, 'Type '+pr.diffType
       ]);
       drawSimpleTable(doc, {
         startY:y+3,
-        head:[['Repère','Désignation','Famille (auto)','Ib départ (A)','Disjoncteur suggéré','Différentiel suggéré']],
+        head:[['Repère','Désignation','Famille (auto)','Ib départ (A)','Disjoncteur suggéré','Courbe','Différentiel suggéré']],
         body:protBody,
         headFill:[21,51,39],
         fontSize:8,
@@ -4120,7 +4158,6 @@ function genererSchemaDepuisBilan(){
   st.selectedId = null;
 
   const cx = 600;
-  const xMargin = 110, xSpan = 1200 - xMargin*2;
   let y = 60;
   const step = 120;
 
@@ -4167,14 +4204,19 @@ function genererSchemaDepuisBilan(){
   st.elements.push({ id:terreId, type:'terre', x:cx-260, y, w:40, h:50, rotation:0, label:'Terre (PE)' });
   st.wires.push({ id:st.nextId++, from:tabId, to:terreId, color:null });
 
-  y += 150; // ligne des DDR (têtes de groupe, 30 mA)
-  const ddrY = y;
-  y += 150; // ligne des départs individuels
-  const departY = y;
+  y += 130; // première ligne : DDR de tête / différentiels individuels
 
-  // Pour la mise en page, on regroupe les DDR "de tête" (1 segment chacun) et les
-  // différentiels individuels d'une même famille (qui partagent 1 segment visuel,
-  // même s'ils restent des groupes de protection distincts dans le plan).
+  // Colonne unique, ordonnée : tout reste aligné verticalement. Les DDR de tête et les
+  // différentiels individuels restent sur l'axe central (cx) ; les départs d'un DDR sont
+  // listés un par ligne dans une sous-colonne à droite, plutôt que d'étaler le schéma sur
+  // toute la largeur du canevas. Les familles sont traitées dans l'ordre (éclairage, prises,
+  // climatisation, VMC...) et s'enchaînent du haut vers le bas.
+  const depX = cx + 170;
+  const rowH = 68; // hauteur d'une ligne de départ (compact, une seule colonne)
+
+  // Pour la mise en page, on regroupe les différentiels individuels d'une même famille
+  // (qui partagent 1 bloc visuel « famille », même s'ils restent des groupes de protection
+  // distincts dans le plan) — les DDR de tête restent chacun leur propre bloc.
   const segments = [];
   const clustersParFamille = {};
   plan.ddrGroups.forEach(g=>{
@@ -4190,72 +4232,56 @@ function genererSchemaDepuisBilan(){
     }
   });
 
-  const nGroups = segments.length;
-  const segW = xSpan / nGroups;
-  let maxLocalRowIdx = 0;
-  const perRowGroup = 5;
-
-  segments.forEach((seg, gi) => {
-    const segStart = xMargin + gi*segW;
-
+  segments.forEach(seg => {
     if(seg.type === 'tete'){
       const g = seg.group;
-      const ddrX = segStart + segW/2;
 
       const ddrId = st.nextId++;
-      st.elements.push({ id:ddrId, type:'diff', x:ddrX, y:ddrY, w:52, h:60, rotation:0,
+      st.elements.push({ id:ddrId, type:'diff', x:cx, y, w:52, h:60, rotation:0,
         label:`DDR ${g.familyLabel}\n${g.calibre}A · ${g.type}\n${g.sensibilite}` });
       st.wires.push({ id:st.nextId++, from:tabId, to:ddrId, color:null });
 
-      const inset = segW*0.12;
-      const usableW = Math.max(segW - inset*2, 40);
       g.rows.forEach((row, j) => {
-        const rowIdx = Math.floor(j / perRowGroup);
-        const col = j % perRowGroup;
-        const nInRow = Math.min(perRowGroup, g.rows.length - rowIdx*perRowGroup);
-        const x = segStart + inset + (nInRow===1 ? usableW/2 : col*(usableW/(nInRow-1||1)));
-        const yDep = departY + rowIdx*130;
-        maxLocalRowIdx = Math.max(maxLocalRowIdx, rowIdx);
-
+        const yDep = y + (j+1)*rowH;
         const pr = plan.perRow.find(p=>p.row===row);
         const calibre = pr ? pr.calibre : pickBreaker(row.pu*row.qte/230);
+        const courbeDep = pr ? pr.courbe : pickCourbeDepart(row.nom);
 
         const id = st.nextId++;
         st.elements.push({
-          id, type:'disjoncteur', x, y:yDep, w:40, h:60, rotation:0,
-          label:`${row.repere || ('D'+row.id)}\n${calibre}A`
+          id, type:'disjoncteur', x:depX, y:yDep, w:40, h:60, rotation:0,
+          label:`${row.repere || ('D'+row.id)}\n${calibre}A · ${courbeDep}`
         });
         st.wires.push({ id: st.nextId++, from: ddrId, to: id, color: null });
       });
+      y += Math.max(1, g.rows.length)*rowH + 100; // avance pour la famille suivante, avec marge de respiration
     } else {
       // Palier 3 — différentiels individuels (RCBO) : chaque départ a son propre disjoncteur
       // différentiel, câblé directement depuis le TGBT (pas de DDR de tête partagé, pour
       // qu'un déclenchement intempestif ne coupe qu'un seul circuit, pas toute la famille).
-      const inset = segW*0.10;
-      const usableW = Math.max(segW - inset*2, 40);
+      const headId = st.nextId++;
+      st.elements.push({ id:headId, type:'texte', x:cx, y:y-24, w:10, h:10, rotation:0,
+        label:`${seg.familyLabel} — différentiels individuels` });
+
       seg.groups.forEach((g, j) => {
         const row = g.rows[0];
-        const rowIdx = Math.floor(j / perRowGroup);
-        const col = j % perRowGroup;
-        const nInRow = Math.min(perRowGroup, seg.groups.length - rowIdx*perRowGroup);
-        const x = segStart + inset + (nInRow===1 ? usableW/2 : col*(usableW/(nInRow-1||1)));
-        const yDep = ddrY + rowIdx*130; // démarre au niveau DDR : pas d'étage de tête séparé
-        maxLocalRowIdx = Math.max(maxLocalRowIdx, rowIdx+1);
+        const yDep = y + j*rowH;
 
         const id = st.nextId++;
         st.elements.push({
-          id, type:'diff', x, y:yDep, w:52, h:60, rotation:0,
-          label:`${row.repere || ('D'+row.id)}\n${g.calibre}A · ${g.type}\n${g.sensibilite}`
+          id, type:'diff', x:cx, y:yDep, w:52, h:60, rotation:0,
+          label:`${row.repere || ('D'+row.id)}\n${g.calibre}A · ${g.courbe} · ${g.type}\n${g.sensibilite}`
         });
         st.wires.push({ id: st.nextId++, from: tabId, to: id, color: null });
       });
+      y += Math.max(1, seg.groups.length)*rowH + 100;
     }
   });
 
   // Marge basse généreuse : la légende (jusqu'à ~150px selon le nb de symboles utilisés)
   // et le cartouche (~116px) sont ancrés en bas du canevas et ne doivent jamais recouvrir
   // la dernière ligne de départs ni leurs étiquettes multi-lignes.
-  const neededHeight = departY + maxLocalRowIdx*130 + 260;
+  const neededHeight = y + 260;
   schemaEditor.canvas.height = Math.max(760, neededHeight);
 
   schemaEditor.render();
