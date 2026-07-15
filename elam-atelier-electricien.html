@@ -479,6 +479,10 @@ window.ELAM_LICENSE = (function(){
             <div class="hint">Calibres et types indicatifs — à valider par un calcul de sélectivité complet selon les normes en vigueur.</div>
           </div>
         </div>
+        <div class="field" style="max-width:260px; margin-bottom:12px;">
+          <label>Longueur câble d'arrivée — Arrivée/AGCP → TGBT (m)</label>
+          <input type="number" id="feeder-longueur" value="15" min="1" step="1">
+        </div>
         <div class="totals-grid" id="protection-summary"></div>
         <div id="protection-ddr-groups"></div>
         <div style="overflow-x:auto; margin-top:14px;">
@@ -512,7 +516,7 @@ window.ELAM_LICENSE = (function(){
         <div>
           <span class="eyebrow">Module 01 — Calcul avancé</span>
           <h2>📏 Chute de tension</h2>
-          <div class="hint">Vérification de la section de câble selon la longueur, le matériau et la méthode de pose (NF C 15-100 — seuil 3% retenu). Les mêmes paramètres (longueur, matériau, pose, température) sont appliqués à la suggestion de section de chaque départ dans le tableau ci-dessus.</div>
+          <div class="hint">Vérification de la section de câble selon la longueur, le matériau et la méthode de pose — double critère : chute de tension (NF C 15-100, seuil 3%) ET ampérité admissible (IEC 60364-5-52). Les mêmes paramètres (longueur, matériau, pose, température) sont appliqués à la suggestion de section de chaque départ dans le tableau ci-dessus, et à la section du câble d'arrivée.</div>
         </div>
         <button class="btn copper" id="chute-calculer">⚡ Calculer</button>
       </div>
@@ -586,7 +590,7 @@ window.ELAM_LICENSE = (function(){
         <div>
           <span class="eyebrow">Module 02</span>
           <h2>Schéma unifilaire</h2>
-          <div class="hint">Placez les symboles, reliez-les avec l'outil « Liaison », double-cliquez pour renommer (séparez repère / calibre / référence avec « | », ex : F1.2.3 | 32A 690V | RM32).</div>
+          <div class="hint">Placez les symboles, reliez-les avec l'outil « Liaison », double-cliquez pour renommer (séparez repère / calibre / référence avec « | », ex : F1.2.3 | 32A 690V | RM32). Cliquez-glissez directement sur le texte d'une étiquette pour la repositionner sans déplacer son symbole — utile sur un schéma généré automatiquement et un peu chargé.</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn small" id="schema-norms-toggle">📖 Normes &amp; symboles</button>
@@ -1187,6 +1191,17 @@ function pdfLibsReady(){
   }
   return true;
 }
+/* jsPDF utilise les polices de base (Helvetica...) encodées en WinAnsi, qui NE contiennent PAS
+   l'espace fine insécable (U+202F) que Intl.NumberFormat('fr-FR') / toLocaleString('fr-FR')
+   utilise comme séparateur de milliers. Résultat : ce caractère s'affiche comme un glyphe
+   invalide (souvent visible comme un « / » dans le PDF exporté). On formate donc les nombres
+   à la main avec une espace normale (toujours dans WinAnsi) pour tout texte destiné à un PDF —
+   ne jamais utiliser toLocaleString('fr-FR') directement dans du code qui écrit dans un doc.text()
+   ou une cellule de tableau jsPDF. */
+function fmtNumPdf(n){
+  const rounded = Math.round(n);
+  return rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
 /* =========================================================
    TABLEAU PDF MAISON — remplace jspdf-autotable
    Ce plugin externe s'est révélé être un point de fragilité
@@ -1644,7 +1659,7 @@ function classifyDifferential(nom){
   }
   if(n.includes('clim') || n.includes('variateur') || n.includes('vitesse') || n.includes('compresseur') || n.includes('chambre froide')
      || n.includes('ventilo') || n.includes('convecteur') || n.includes('vrv') || n.includes('vrf') || n.includes('cassette') || n.includes('gainable')){
-    return {type:'F', reason:'moteur à vitesse variable'};
+    return {type:'F', reason:'moteur à vitesse variable (climatisation/compresseur)'};
   }
   if(n.includes('prise') || n.includes('lave') || n.includes('four') || n.includes('plaque') || n.includes('cuisson')
      || n.includes('chauffe') || n.includes('pompe') || n.includes('moteur') || n.includes('informatique')
@@ -1652,7 +1667,8 @@ function classifyDifferential(nom){
      || n.includes('réfrigér') || n.includes('refriger') || n.includes('ascenseur') || n.includes('monte-charge') || n.includes('monte charge')
      || n.includes('convoyeur') || n.includes('imprimante') || n.includes('photocopieur') || n.includes('caméra') || n.includes('camera')
      || n.includes('alarme') || n.includes('interphone') || n.includes('sonorisation') || n.includes('volet') || n.includes('portail')
-     || n.includes('groupe électrogène') || n.includes('groupe electrogene')){
+     || n.includes('groupe électrogène') || n.includes('groupe electrogene')
+     || n.includes('vmc') || n.includes('ventilat') || n.includes('extracteur') || n.includes('caisson') || n.includes('cta')){
     return {type:'A', reason:'récepteur électronique / à courants dérivés'};
   }
   return {type:'AC', reason:'circuit résistif simple (éclairage...)'};
@@ -1661,16 +1677,20 @@ function classifyDifferential(nom){
 /* ---------- Classification automatique par famille fonctionnelle (NF C 15-100) ----------
    Un DDR de tête est affecté par famille (et non plus par simple tranche de puissance),
    conformément à la pratique normative : on sépare les circuits par usage pour limiter
-   les déclenchements intempestifs groupés (éclairage isolé des prises, clim isolée, etc.) */
+   les déclenchements intempestifs groupés (éclairage isolé des prises, clim isolée, etc.)
+   Climatisation et VMC sont volontairement deux familles distinctes : leurs différentiels
+   (type F pour la clim/compresseurs, type A pour la VMC) et leurs calibres n'ont pas la
+   même logique — les regrouper prêtait à confusion sur le disjoncteur suggéré. */
 const FAMILIES = {
   eclairage:      { label:'Éclairage',                         order:1 },
   prises:         { label:'Prises de courant',                 order:2 },
-  climatisation:  { label:'Climatisation / VMC',                order:3 },
-  moteurs:        { label:'Moteurs / Automatismes',            order:4 },
-  specialise:     { label:'Circuits spécialisés (cuisson, chauffe-eau...)', order:5 },
-  info_pv:        { label:'Informatique / PV / Recharge',      order:6 },
-  securite:       { label:'Sécurité / Communication',          order:7 },
-  divers:         { label:'Divers / Réserve',                  order:8 }
+  climatisation:  { label:'Climatisation',                     order:3 },
+  vmc:            { label:'VMC / Ventilation',                 order:4 },
+  moteurs:        { label:'Moteurs / Automatismes',            order:5 },
+  specialise:     { label:'Circuits spécialisés (cuisson, chauffe-eau...)', order:6 },
+  info_pv:        { label:'Informatique / PV / Recharge',      order:7 },
+  securite:       { label:'Sécurité / Communication',          order:8 },
+  divers:         { label:'Divers / Réserve',                  order:9 }
 };
 
 function classifyFamily(nom){
@@ -1679,11 +1699,11 @@ function classifyFamily(nom){
      || n.includes('spot') || n.includes('applique') || n.includes('réglette') || n.includes('reglette')
      || n.includes('néon') || n.includes('neon') || n.includes('hublot') || n.includes('suspension')) return 'eclairage';
   if(n.includes('prise')) return 'prises';
-  if(n.includes('clim') || n.includes('vmc') || n.includes('ventilat') || n.includes('ventilo')
-     || n.includes('convecteur') || n.includes('vrv') || n.includes('vrf') || n.includes('split')
-     || n.includes('cassette') || n.includes('gainable') || n.includes('rafraîch') || n.includes('rafraich')
-     || n.includes('extracteur') || n.includes('caisson') || n.includes('centrale de traitement')
-     || n.includes('cta')) return 'climatisation';
+  if(n.includes('clim') || n.includes('ventilo') || n.includes('convecteur') || n.includes('vrv') || n.includes('vrf')
+     || n.includes('split') || n.includes('cassette') || n.includes('gainable') || n.includes('rafraîch') || n.includes('rafraich')
+     || n.includes('climatiseur')) return 'climatisation';
+  if(n.includes('vmc') || n.includes('ventilat') || n.includes('extracteur') || n.includes('caisson')
+     || n.includes('centrale de traitement') || n.includes('cta')) return 'vmc';
   if(n.includes('moteur') || n.includes('pompe') || n.includes('ascenseur') || n.includes('compresseur')
      || n.includes('monte-charge') || n.includes('monte charge') || n.includes('convoyeur')
      || n.includes('portail') || n.includes('volet')) return 'moteurs';
@@ -1845,10 +1865,26 @@ function computeProtectionPlan(rows, totals){
     };
   }
 
+  // Section suggérée du câble d'arrivée (Arrivée/AGCP → TGBT) — même méthode que les départs
+  // (chute de tension NF C15-100 ET ampérité admissible IEC 60364-5-52), appliquée au courant
+  // d'emploi total (Ib tête) et à la longueur propre de ce tronçon.
+  const feederLongueur = Number((document.getElementById('feeder-longueur')||{}).value) || 15;
+  const materiauArrivee = (document.getElementById('chute-materiau')||{}).value || 'cuivre';
+  const methodeArrivee = (document.getElementById('chute-methode')||{}).value || 'gaine';
+  const tempArrivee = Number((document.getElementById('chute-temp')||{}).value) || 45;
+  const cosphiArrivee = Number((document.getElementById('bilan-cosphi')||{}).value) || 0.85;
+  const tensionArrivee = totals.tension || 400;
+  const resultatArrivee = sectionNormeComplete(ibTete, feederLongueur, {
+    materiau: materiauArrivee, methode: methodeArrivee, temp: tempArrivee,
+    tension: tensionArrivee, cosphi: cosphiArrivee, triphase: totals.regime==='tri'
+  });
+  const sectionArrivee = resultatArrivee.section;
+
+
   const typesListStr = [...typesUsed].sort((a,b)=>typePriority[b]-typePriority[a]).map(t=>typeLabels[t]).join(', ');
   const ddrGroups = computeDdrGroups(rows, totals.regime, totals.tension);
 
-  return { perRow, calibreTete, courbeTete, pdcTete, polesTete, refTete, parafoudre, maxType, typeLabels, typesListStr, ddrGroups };
+  return { perRow, calibreTete, courbeTete, pdcTete, polesTete, refTete, parafoudre, maxType, typeLabels, typesListStr, ddrGroups, sectionArrivee, feederLongueur, critereArrivee: resultatArrivee.critereDimensionnant };
 }
 
 function renderProtectionRecommendations(totals){
@@ -1879,6 +1915,7 @@ function renderProtectionRecommendations(totals){
 
   summary.innerHTML = `
     <div class="total-card"><div class="lbl">Disjoncteur de tête suggéré (AGCP)</div><div class="val">${plan.calibreTete} <span>A</span></div><div class="hint" style="margin-top:4px;">Courbe ${plan.courbeTete} · ${plan.pdcTete} kA · ${plan.polesTete}<br><span style="font-family:'IBM Plex Mono'; font-size:10px;">${plan.refTete}</span></div></div>
+    <div class="total-card"><div class="lbl">Section câble d'arrivée suggérée</div><div class="val">${plan.sectionArrivee.toFixed(2)} <span>mm²</span></div><div class="hint" style="margin-top:4px;">Sur ${plan.feederLongueur} m · critère dimensionnant : ${plan.critereArrivee}<br>Chute &lt; 3% + ampérité IEC 60364-5-52</div></div>
     <div class="total-card"><div class="lbl">Différentiel(s) le(s) plus exigeant(s)</div><div class="val" style="font-size:16px;">${plan.typeLabels[plan.maxType]}</div></div>
     <div class="total-card"><div class="lbl">Types différentiels nécessaires</div><div class="val" style="font-size:13px; line-height:1.4;">${plan.typesListStr}</div></div>
     <div class="total-card"><div class="lbl">Parafoudre recommandé</div>${plan.parafoudre ? `<div class="val" style="font-size:16px;">${plan.parafoudre.type}</div><div class="hint" style="margin-top:4px;">Niveau ${plan.parafoudre.niveau} · ${plan.parafoudre.poles}<br>Section câble : ${plan.parafoudre.section}</div>` : `<div class="val" style="font-size:13px; color:var(--ink-soft);">Non nécessaire (&lt; 10 kW)</div>`}</div>
@@ -1908,12 +1945,74 @@ function renderProtectionRecommendations(totals){
 const RHO_20 = { cuivre: 0.01724, aluminium: 0.0282 };
 const ALPHA = { cuivre: 0.00393, aluminium: 0.0039 };
 const FACTEUR_POSE = { gaine:1.0, chemin:0.85, apparent:0.95, souterrain:0.90 };
-const SECTIONS_NORMALISEES = [0.5,0.75,1.0,1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240,300];
+// Sections normalisées pour circuits de puissance — en dessous de 1,5 mm² on sort du domaine
+// couvert par les tables d'ampérité NF C15-100 pour la distribution électrique (0,5/0,75 mm²
+// concernent le très faible courant/signal, jamais un départ protégé par disjoncteur).
+const SECTIONS_NORMALISEES = [1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240,300];
 
 function resistiviteTemp(materiau, temp){
   const rho20 = RHO_20[materiau] ?? RHO_20.cuivre;
   const alpha = ALPHA[materiau] ?? ALPHA.cuivre;
   return rho20 * (1 + alpha * (temp - 20));
+}
+
+/* ---------- Intensités admissibles Iz (NF C15-100 / IEC 60364-5-52) ----------
+   Câble cuivre, isolant PR (XLPE), 3 conducteurs chargés, méthode de référence C
+   (câble posé apparent, fixé au mur/plafond). Les autres méthodes de pose et la
+   température ambiante sont ramenées à cette référence via des facteurs de correction —
+   c'est ce résultat, combiné à la chute de tension, qui donne la section finale retenue :
+   un câble doit satisfaire les DEUX critères, pas seulement la chute de tension. */
+const AMPACITE_REF_C_CUIVRE_PR = {
+  1.5:23, 2.5:31, 4:42, 6:54, 10:75, 16:100, 25:133, 35:164, 50:198,
+  70:253, 95:306, 120:354, 150:393, 185:449, 240:528, 300:603
+};
+// Aluminium : ~78% de l'ampérité cuivre à section égale (ordre de grandeur usuel)
+const FACTEUR_AMPACITE_MATERIAU = { cuivre:1.0, aluminium:0.78 };
+// Facteur de correction selon la méthode de pose, ramené à la méthode de référence C
+const K1_METHODE_POSE = { gaine:0.85, apparent:1.0, chemin:1.10, souterrain:0.80 };
+// Facteur de correction de température ambiante (isolant PR/XLPE), points interpolés
+const K2_TEMPERATURE_POINTS = [
+  [10,1.15],[15,1.12],[20,1.08],[25,1.04],[30,1.00],[35,0.96],[40,0.91],
+  [45,0.87],[50,0.82],[55,0.76],[60,0.71],[65,0.65],[70,0.58],[75,0.50],[80,0.41]
+];
+function facteurTemperatureAmpacite(temp){
+  const pts = K2_TEMPERATURE_POINTS;
+  if(temp<=pts[0][0]) return pts[0][1];
+  if(temp>=pts[pts.length-1][0]) return pts[pts.length-1][1];
+  for(let i=0;i<pts.length-1;i++){
+    const [t1,k1] = pts[i], [t2,k2] = pts[i+1];
+    if(temp>=t1 && temp<=t2){
+      const ratio = (temp-t1)/(t2-t1);
+      return k1 + ratio*(k2-k1);
+    }
+  }
+  return 1.0;
+}
+function ampaciteAdmissible(section, materiau, methode, temp){
+  const base = AMPACITE_REF_C_CUIVRE_PR[section];
+  if(base===undefined) return 0;
+  const kMat = FACTEUR_AMPACITE_MATERIAU[materiau] ?? 1.0;
+  const k1 = K1_METHODE_POSE[methode] || 1.0;
+  const k2 = facteurTemperatureAmpacite(temp);
+  return base * kMat * k1 * k2;
+}
+/* Combine chute de tension ET échauffement (ampérité) : la section retenue doit satisfaire
+   les deux, donc on prend le plus grand des deux résultats normalisés. C'est ce calcul
+   qu'utilisent à la fois la suggestion par départ et la section du câble d'arrivée. */
+function sectionNormeComplete(I, longueur, {materiau, methode, temp, tension, cosphi, triphase}){
+  const facteurPose = FACTEUR_POSE[methode] || 1.0;
+  const rho = resistiviteTemp(materiau, temp);
+  const deltaUmax = tension * 0.03;
+  const sectionMinChute = triphase
+    ? (rho * longueur * Math.sqrt(3) * I * cosphi) / (deltaUmax * facteurPose)
+    : (2 * rho * longueur * I * cosphi) / (deltaUmax * facteurPose);
+  const sectionChute = SECTIONS_NORMALISEES.find(s => s >= sectionMinChute) || SECTIONS_NORMALISEES[SECTIONS_NORMALISEES.length-1];
+  const sectionAmpacite = SECTIONS_NORMALISEES.find(s => ampaciteAdmissible(s, materiau, methode, temp) >= I) || SECTIONS_NORMALISEES[SECTIONS_NORMALISEES.length-1];
+  return {
+    section: Math.max(sectionChute, sectionAmpacite),
+    sectionChute, sectionAmpacite,
+    critereDimensionnant: sectionAmpacite >= sectionChute ? 'ampérité (échauffement)' : 'chute de tension'
+  };
 }
 
 function calculerChuteTension(){
@@ -1963,17 +2062,27 @@ function calculerChuteTension(){
   }
   chutePourcent = (chuteVolt / tension) * 100;
   const isConforme = chutePourcent < 3.0;
-  const sectionMinArrondie = SECTIONS_NORMALISEES.find(s => s >= sectionMin) || sectionMin;
+
+  const resultatComplet = sectionNormeComplete(Ib, longueur, { materiau, methode, temp, tension, cosphi, triphase: estTri });
+  const sectionMinArrondie = resultatComplet.section;
+  const iz = ampaciteAdmissible(section, materiau, methode, temp);
+  const izOk = iz===0 ? null : (iz >= Ib);
 
   resultatDiv.style.display = 'block';
   document.getElementById('chute-valeur').textContent = chuteVolt.toFixed(2) + ' V';
   document.getElementById('chute-pourcent').textContent = chutePourcent.toFixed(2) + '%';
   const conformiteEl = document.getElementById('chute-conformite');
-  if(isConforme){
-    conformiteEl.textContent = '✅ Conforme (< 3%)';
+  if(isConforme && izOk!==false){
+    conformiteEl.textContent = '✅ Conforme (chute < 3% et ampérité suffisante)';
     conformiteEl.style.color = 'var(--forest)';
+  } else if(!isConforme && izOk===false){
+    conformiteEl.textContent = '⚠️ NON conforme (chute > 3% ET ampérité insuffisante)';
+    conformiteEl.style.color = 'var(--danger)';
+  } else if(!isConforme){
+    conformiteEl.textContent = '⚠️ NON conforme (chute > 3%)';
+    conformiteEl.style.color = 'var(--danger)';
   } else {
-    conformiteEl.textContent = '⚠️ NON conforme (> 3%)';
+    conformiteEl.textContent = '⚠️ Chute OK mais ampérité insuffisante (câble va chauffer)';
     conformiteEl.style.color = 'var(--danger)';
   }
   document.getElementById('chute-section-min').textContent = sectionMinArrondie.toFixed(2) + ' mm²';
@@ -1983,7 +2092,9 @@ function calculerChuteTension(){
     • Résistivité à ${temp}°C = ${rho.toFixed(4)} Ω.mm²/m (${materiau})<br>
     • Facteur de pose (${methode}) = ${facteurPose}<br>
     • Chute maximale autorisée = 3% (NF C 15-100)<br>
-    ${!isConforme ? `🔧 <strong>Action recommandée :</strong> augmenter la section à ${sectionMinArrondie} mm² ou réduire la longueur.` : '✅ Dimensionnement conforme pour ce tronçon.'}
+    • Ampérité admissible de la section saisie (${section} mm²) = ${iz? iz.toFixed(0)+' A' : 'hors table'} ${izOk===false ? '⚠️ insuffisant pour ' + Ib.toFixed(1) + ' A' : (izOk? '✅' : '')}<br>
+    • Section normalisée retenue (chute ET ampérité) = ${sectionMinArrondie} mm² — critère dimensionnant : ${resultatComplet.critereDimensionnant}<br>
+    ${(!isConforme || izOk===false) ? `🔧 <strong>Action recommandée :</strong> augmenter la section à ${sectionMinArrondie} mm² ou réduire la longueur.` : '✅ Dimensionnement conforme pour ce tronçon.'}
   `;
 }
 document.getElementById('chute-calculer').addEventListener('click', calculerChuteTension);
@@ -1998,8 +2109,6 @@ function calcSectionSuggereeDepart(row){
   const temp = Number(document.getElementById('chute-temp').value) || 45;
   const materiau = document.getElementById('chute-materiau').value;
   const methode = document.getElementById('chute-methode').value;
-  const facteurPose = FACTEUR_POSE[methode] || 1.0;
-  const rho = resistiviteTemp(materiau, temp);
 
   const P = row.pu * row.qte;
   const cosphi = Number(document.getElementById('bilan-cosphi').value) || 0.85;
@@ -2007,12 +2116,7 @@ function calcSectionSuggereeDepart(row){
   const regime = document.getElementById('bilan-regime').value;
   const I = regime === 'tri' ? P / (tension * Math.sqrt(3) * cosphi) : P / (tension * cosphi);
 
-  const deltaUmax = tension * 0.03;
-  const sectionMin = regime === 'tri'
-    ? (rho * longueur * Math.sqrt(3) * I * cosphi) / (deltaUmax * facteurPose)
-    : (2 * rho * longueur * I * cosphi) / (deltaUmax * facteurPose);
-
-  return SECTIONS_NORMALISEES.find(s => s >= sectionMin) || sectionMin;
+  return sectionNormeComplete(I, longueur, { materiau, methode, temp, tension, cosphi, triphase: regime==='tri' }).section;
 }
 function updateSuggestedSections(){
   bilanRows.forEach(row=>{
@@ -2075,6 +2179,8 @@ document.getElementById('schema-norms-toggle').addEventListener('click', ()=>{
   document.getElementById(id).addEventListener('input', ()=>{ computeBilanTotals(); if(typeof renderDepartsLegend==='function') renderDepartsLegend(); });
   document.getElementById(id).addEventListener('change', ()=>{ computeBilanTotals(); if(typeof renderDepartsLegend==='function') renderDepartsLegend(); });
 });
+document.getElementById('feeder-longueur').addEventListener('input', ()=>{ computeBilanTotals(); });
+document.getElementById('feeder-longueur').addEventListener('change', ()=>{ computeBilanTotals(); });
 document.getElementById('bilan-add-row').addEventListener('click', ()=>bilanAddRow());
 bilanAddRow({nom:'Éclairage', pu:800, qte:1, ku:0.9, section:1.5});
 bilanAddRow({nom:'Prises de courant', pu:3000, qte:1, ku:0.5, section:2.5});
@@ -2104,8 +2210,8 @@ document.getElementById('bilan-export').addEventListener('click', ()=>{
     doc.text(`Indice : ${indice}    Date : ${date}    Dessiné par : ${auteur}`, pageW/2+3, 13);
 
     const body = bilanRows.map(r=>[
-      r.nom, r.pu.toLocaleString('fr-FR'), r.qte, r.ku,
-      (r.pu*r.qte).toLocaleString('fr-FR'), (r.pu*r.qte*r.ku).toLocaleString('fr-FR')
+      r.nom, fmtNumPdf(r.pu), r.qte, r.ku,
+      fmtNumPdf(r.pu*r.qte), fmtNumPdf(r.pu*r.qte*r.ku)
     ]);
     drawSimpleTable(doc, {
       startY:22,
@@ -2172,7 +2278,7 @@ document.getElementById('bilan-export').addEventListener('click', ()=>{
       });
       let y3 = doc.lastAutoTable.finalY + 6;
       doc.setFont('helvetica','italic'); doc.setFontSize(8); doc.setTextColor(90,95,85);
-      doc.text(`Disjoncteur de tête (AGCP) suggéré : ${plan.calibreTete} A, courbe ${plan.courbeTete}  —  Parafoudre : ${plan.parafoudre ? plan.parafoudre.type : 'non nécessaire (< 10 kW)'}`, 8, y3);
+      doc.text(`Disjoncteur de tête (AGCP) suggéré : ${plan.calibreTete} A, courbe ${plan.courbeTete}  —  Câble d'arrivée : ${plan.sectionArrivee.toFixed(2)} mm² sur ${plan.feederLongueur} m  —  Parafoudre : ${plan.parafoudre ? plan.parafoudre.type : 'non nécessaire (< 10 kW)'}`, 8, y3);
       doc.text('Calibres et types indicatifs — à valider par un calcul de sélectivité complet selon les normes en vigueur.', 8, y3+5);
     }
 
@@ -2283,8 +2389,42 @@ function createEditor(canvas, symbolDefs, opts){
   function elementAt(x,y){
     for(let i=state.elements.length-1;i>=0;i--){
       const el = state.elements[i];
+      if(el.type==='texte'){
+        ctx.save(); ctx.font='12px "IBM Plex Mono", monospace';
+        const tw = ctx.measureText(String(el.label||'')).width;
+        ctx.restore();
+        const w = Math.max(tw+12, 24), h = 20;
+        if(x>=el.x-w/2 && x<=el.x+w/2 && y>=el.y-h/2 && y<=el.y+h/2) return el;
+        continue;
+      }
       const w = el.w||60, h = el.h||60;
       if(x>=el.x-w/2 && x<=el.x+w/2 && y>=el.y-h/2 && y<=el.y+h/2) return el;
+    }
+    return null;
+  }
+
+  // Boîte englobante de l'étiquette (repère/calibre) affichée sous un symbole — permet de
+  // la faire glisser indépendamment du symbole lui-même quand le schéma est chargé/encombré.
+  function labelBox(el){
+    if(el.type==='texte') return null;
+    const lines = String(el.label||'').split('\n');
+    if(lines.length===0 || (lines.length===1 && lines[0]==='')) return null;
+    ctx.save();
+    ctx.font = '11px "IBM Plex Mono", monospace';
+    let maxW = 0;
+    lines.forEach(ln=>{ const w = ctx.measureText(ln).width; if(w>maxW) maxW = w; });
+    ctx.restore();
+    const lineH = 12;
+    const cx = el.x + (el.labelDx||0);
+    const baseY = el.y + (el.h||60)/2 + 14 + (el.labelDy||0);
+    const topY = baseY - 9;
+    return { x: cx - maxW/2 - 4, y: topY - 3, w: maxW + 8, h: lines.length*lineH + 6 };
+  }
+  function labelAt(x,y){
+    for(let i=state.elements.length-1;i>=0;i--){
+      const el = state.elements[i];
+      const box = labelBox(el);
+      if(box && x>=box.x && x<=box.x+box.w && y>=box.y && y<=box.y+box.h) return el;
     }
     return null;
   }
@@ -2451,8 +2591,9 @@ function createEditor(canvas, symbolDefs, opts){
       ctx.textAlign = 'center';
       if(el.type!=='texte'){
         const lines = String(el.label||'').split('\n');
-        const baseY = el.y + (el.h||60)/2 + 14;
-        lines.forEach((ln,i)=> ctx.fillText(ln, el.x, baseY + i*12));
+        const cx = el.x + (el.labelDx||0);
+        const baseY = el.y + (el.h||60)/2 + 14 + (el.labelDy||0);
+        lines.forEach((ln,i)=> ctx.fillText(ln, cx, baseY + i*12));
       }
       if(el.id===state.selectedId){
         ctx.strokeStyle = COPPER; ctx.lineWidth = 1.6; ctx.setLineDash([4,3]);
@@ -2488,8 +2629,24 @@ function createEditor(canvas, symbolDefs, opts){
     const {x,y} = toCanvasCoords(evt);
     if(state.tool==='select'){
       const el = elementAt(x,y);
-      state.selectedId = el ? el.id : null;
-      state.dragging = el ? {id:el.id, offX:x-el.x, offY:y-el.y} : null;
+      if(el){
+        state.selectedId = el.id;
+        state.dragging = {id:el.id, offX:x-el.x, offY:y-el.y, mode:'symbol'};
+      } else {
+        const labelEl = labelAt(x,y);
+        if(labelEl){
+          state.selectedId = labelEl.id;
+          state.dragging = {
+            id: labelEl.id,
+            offX: x - (labelEl.x + (labelEl.labelDx||0)),
+            offY: y - (labelEl.y + (labelEl.labelDy||0)),
+            mode: 'label'
+          };
+        } else {
+          state.selectedId = null;
+          state.dragging = null;
+        }
+      }
       render();
     } else if(state.tool.startsWith('place:')){
       const type = state.tool.split(':')[1];
@@ -2550,8 +2707,13 @@ function createEditor(canvas, symbolDefs, opts){
     if(state.dragging){
       const el = state.elements.find(e=>e.id===state.dragging.id);
       if(el){
-        el.x = Math.max(20, Math.min(canvas.width-20, x-state.dragging.offX));
-        el.y = Math.max(20, Math.min(canvas.height-90, y-state.dragging.offY));
+        if(state.dragging.mode==='label'){
+          el.labelDx = Math.max(-160, Math.min(160, x - state.dragging.offX - el.x));
+          el.labelDy = Math.max(-160, Math.min(160, y - state.dragging.offY - el.y));
+        } else {
+          el.x = Math.max(20, Math.min(canvas.width-20, x-state.dragging.offX));
+          el.y = Math.max(20, Math.min(canvas.height-90, y-state.dragging.offY));
+        }
         render();
       }
     } else if(state.bgDragging){
@@ -3995,6 +4157,11 @@ function genererSchemaDepuisBilan(){
   st.elements.push({ id:tabId, type:'tableau', x:cx, y, w:70, h:50, rotation:0, label:'TGBT' });
   st.wires.push({ id:st.nextId++, from:prevId, to:tabId, color:null });
 
+  // Étiquette de section sur le câble d'arrivée (tronçon juste avant le TGBT)
+  const cableLabelId = st.nextId++;
+  st.elements.push({ id:cableLabelId, type:'texte', x:cx+95, y:y-(step/2), w:10, h:10, rotation:0,
+    label:`Câble ${plan.sectionArrivee.toFixed(2)}mm² (${plan.feederLongueur}m)` });
+
   // 6) Prise de terre (PE), en dérivation sur le TGBT
   const terreId = st.nextId++;
   st.elements.push({ id:terreId, type:'terre', x:cx-260, y, w:40, h:50, rotation:0, label:'Terre (PE)' });
@@ -4098,7 +4265,7 @@ function genererSchemaDepuisBilan(){
   const container = document.getElementById('schema-legend-container');
   if(container) container.style.display = 'block';
 
-  alert(`Schéma généré aux normes NF C 15-100 : Arrivée → Compteur → AGCP (${plan.calibreTete} A) → ${plan.parafoudre ? 'Parafoudre → ' : ''}TGBT → Terre + ${plan.ddrGroups.length} groupe(s) DDR 30 mA → ${bilanRows.length} départ(s), avec calibres et repères issus du bilan de puissance.`);
+  alert(`Schéma généré aux normes NF C 15-100 : Arrivée → Compteur → AGCP (${plan.calibreTete} A, câble ${plan.sectionArrivee.toFixed(2)} mm²) → ${plan.parafoudre ? 'Parafoudre → ' : ''}TGBT → Terre + ${plan.ddrGroups.length} groupe(s) DDR 30 mA → ${bilanRows.length} départ(s), avec calibres et repères issus du bilan de puissance.`);
 }
 document.getElementById('schema-generate-from-bilan').addEventListener('click', genererSchemaDepuisBilan);
 
@@ -4374,7 +4541,7 @@ document.getElementById('schema-export').addEventListener('click', ()=>{
       doc.text(`Affaire : ${affaire}`, pageW/2+3, 8);
       doc.text(`Lot : ${lot}    Folio N° : ${folio}/${folioTotal}`, pageW/2+3, 13);
       const body = bilanRows.map(r=>[
-        r.repere||'-', r.nom, (r.pu*r.qte).toLocaleString('fr-FR'), (r.section!==undefined?r.section:2.5)
+        r.repere||'-', r.nom, fmtNumPdf(r.pu*r.qte), (r.section!==undefined?r.section:2.5)
       ]);
       drawSimpleTable(doc, {
         startY:22,
